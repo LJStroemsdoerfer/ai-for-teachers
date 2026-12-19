@@ -1,10 +1,10 @@
 # AI for Teachers
 
-Website und Lernplattform für das Lehrkräfte-Zertifikat **„KI spielend lehren“**, ein Angebot von
+Website und Kursbereich für das Lehrkräfte-Zertifikat **„KI spielend lehren“**, ein Angebot von
 [AI for Parents](https://ai4parents.de).
 
-- **Startseite:** stellt das Zertifikat vor, ohne Anmeldung.
-- **Lernplattform:** Kursinhalte für angemeldete Lehrkräfte.
+- **Startseite:** stellt das Zertifikat und seinen Aufbau vor, ohne Anmeldung.
+- **Deine Module** (`/module/`): Kursinhalte für angemeldete Lehrkräfte. Die alte Adresse `/lernplattform/` leitet dorthin weiter.
 
 Gebaut mit [Astro](https://astro.build) als statische Seite, veröffentlicht über GitHub Pages.
 

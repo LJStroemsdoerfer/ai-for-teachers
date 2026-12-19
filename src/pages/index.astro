@@ -31,8 +31,8 @@ const benefits = [
         <h1>{CERT_TITLE}</h1>
         <p class="lead"><strong>{CERT_SUBTITLE}.</strong> Lerne, wie du Kindern und Jugendlichen spielerisch und altersgerecht zeigst, was KI ist, wie sie funktioniert und wie man klug mit ihr umgeht.</p>
         <div class="hero-actions">
-          <a class="btn" href={withBase('/lernplattform/')}>Zur Lernplattform →</a>
-          <a class="btn btn-ghost" href="#aufbau">Aufbau ansehen</a>
+          <a class="btn" href={withBase('/module/')}>Zu deinen Modulen →</a>
+          <a class="btn btn-ghost" href="#aufbau">So ist das Zertifikat aufgebaut</a>
         </div>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -41,23 +41,9 @@ const benefits = [
     </div>
   </section>
 
-  <section class="container section">
-    <h2>Was du bekommst</h2>
-    <div class="grid grid-3">
-      {
-        benefits.map((b) => (
-          <article class="card card-static">
-            <div class="card-icon" aria-hidden="true">{b.icon}</div>
-            <h3>{b.title}</h3>
-            <p>{b.text}</p>
-          </article>
-        ))
-      }
-    </div>
-  </section>
-
   <section class="container section" id="aufbau">
-    <h2>Der Aufbau: 12 Stunden in 6 bis 8 Wochen</h2>
+    <p class="eyebrow">Aufbau des Zertifikats</p>
+    <h2>12 Stunden in 6 bis 8 Wochen</h2>
     <p class="lead">Du wählst deine Altersstufe und bearbeitest darin vier Module. Komplett online, größtenteils zeitunabhängig, eingerahmt von zwei Live-Sessions.</p>
     <ol class="timeline">
       {
@@ -108,6 +94,21 @@ const benefits = [
   </section>
 
   <section class="container section">
+    <h2>Was du bekommst</h2>
+    <div class="grid grid-3">
+      {
+        benefits.map((b) => (
+          <article class="card card-static">
+            <div class="card-icon" aria-hidden="true">{b.icon}</div>
+            <h3>{b.title}</h3>
+            <p>{b.text}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container section">
     <h2>Häufige Fragen</h2>
     <div class="faq">
       <details>
@@ -139,7 +140,7 @@ const benefits = [
         <h2>Schon dabei?</h2>
         <p>Melde dich an und starte mit dem Kick-off. Noch keinen Zugang? <a class="on-dark" href={SCHOOLS_URL} rel="noopener">Angebot für eure Schule anfragen</a>.</p>
       </div>
-      <a class="btn" href={withBase('/lernplattform/')}>Zur Lernplattform →</a>
+      <a class="btn" href={withBase('/module/')}>Zu deinen Modulen →</a>
     </div>
   </section>
 </Base>
