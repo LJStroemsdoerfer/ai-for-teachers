@@ -1,0 +1,124 @@
+---
+import Base from '../layouts/Base.astro';
+import { CERT_SUBTITLE, CERT_TITLE, withBase } from '../lib/paths';
+import { levels } from '../lib/levels';
+
+const benefits = [
+  { icon: '🎬', title: 'Kurze Erklärvideos', text: 'Zu jeder Lektion ein Video, das dir das Thema in wenigen Minuten verständlich macht.' },
+  { icon: '🧩', title: 'Fertige Unterrichtsideen', text: 'Erprobte Abläufe mit Zeitangaben, die du direkt in deiner Klasse einsetzen kannst.' },
+  { icon: '✂️', title: 'Material zum Ausdrucken', text: 'Bildkarten, Spielbögen, Rollenkarten und Vorlagen, passend zu jeder Stufe.' },
+  { icon: '🧠', title: 'Hintergrundwissen', text: 'Was du selbst über KI wissen musst. Ohne Programmierkenntnisse, ohne Fachchinesisch.' },
+  { icon: '⚖️', title: 'Recht & Datenschutz', text: 'Checklisten zu Altersgrenzen, DSGVO und dem sicheren Einsatz von KI-Tools in der Schule.' },
+  { icon: '🏅', title: 'Dein Zertifikat', text: 'Für jede abgeschlossene Stufe. Als Nachweis für Fortbildung, Bewerbung oder Kollegium.' },
+];
+---
+
+<Base>
+  <section class="hero">
+    <div class="container hero-inner">
+      <div>
+        <p class="eyebrow">Zertifikat für Lehrkräfte</p>
+        <h1>{CERT_TITLE}</h1>
+        <p class="lead"><strong>{CERT_SUBTITLE}.</strong> Lerne, wie du Kindern und Jugendlichen spielerisch und altersgerecht zeigst, was KI ist, wie sie funktioniert und wie man klug mit ihr umgeht.</p>
+        <div class="hero-actions">
+          <a class="btn" href={withBase('/lernplattform/')}>Zur Lernplattform →</a>
+          <a class="btn btn-ghost" href="#stufen">Die Stufen ansehen</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <span>🧭</span><span>🔍</span><span>🧪</span><span>🛠️</span><span>🎓</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <h2>Was du bekommst</h2>
+    <div class="grid grid-3">
+      {
+        benefits.map((b) => (
+          <article class="card card-static">
+            <div class="card-icon" aria-hidden="true">{b.icon}</div>
+            <h3>{b.title}</h3>
+            <p>{b.text}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container section" id="stufen">
+    <div class="section-head">
+      <h2>Ein Basismodul, vier Stufen</h2>
+    </div>
+    <p class="lead">Das <strong>Basismodul</strong> machen alle einmal. Danach wählst du die Stufe, die zu deiner Klasse passt, oder du machst gleich alle vier.</p>
+
+    <article class="card card-static level-basis">
+      <div class="card-icon" aria-hidden="true">🧭</div>
+      <div>
+        <p class="eyebrow">Pflicht für alle · ca. 2 Stunden</p>
+        <h3>Basismodul: KI verstehen & sicher einsetzen</h3>
+        <p>Was KI ist (und was nicht), KI-Kompetenz als Bildungsauftrag, Datenschutz und Altersgrenzen sowie die didaktischen Prinzipien für spielerischen KI-Unterricht.</p>
+      </div>
+    </article>
+
+    <div class="grid grid-4">
+      {
+        levels.map((l) => (
+          <article class="card card-static level-card">
+            <div class="card-icon" aria-hidden="true">{l.icon}</div>
+            <p class="eyebrow">{l.grades} · {l.age}</p>
+            <h3>{l.badge}</h3>
+            <p>{l.text}</p>
+            <ul class="chips">
+              {l.topics.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container section">
+    <h2>So funktioniert's</h2>
+    <ol class="steps">
+      <li><strong>Zugang erhalten.</strong> Du bekommst deine Zugangsdaten von uns, zum Beispiel über deine Schule.</li>
+      <li><strong>Basismodul absolvieren.</strong> Die gemeinsame Grundlage für alle Stufen.</li>
+      <li><strong>Stufe(n) wählen.</strong> Nur die passende Stufe oder alle vier, ganz in deinem Tempo.</li>
+      <li><strong>Zertifikat erhalten.</strong> Jede abgeschlossene Stufe steht auf deinem Zertifikat. Mit allen vier Stufen erhältst du das Gesamtzertifikat.</li>
+    </ol>
+  </section>
+
+  <section class="container section">
+    <h2>Häufige Fragen</h2>
+    <div class="faq">
+      <details>
+        <summary>Brauche ich Vorwissen oder Programmierkenntnisse?</summary>
+        <p>Nein. Das Basismodul holt dich dort ab, wo du stehst. Alle Unterrichtsideen sind für Lehrkräfte aller Fächer gemacht.</p>
+      </details>
+      <details>
+        <summary>Brauchen meine Schülerinnen und Schüler Geräte oder Konten?</summary>
+        <p>In den unteren Stufen fast nie: Die meisten Ideen funktionieren unplugged oder als Demo über deinen Rechner. Ab Klasse 8 kommen Werkzeuge dazu, immer mit Blick auf Altersgrenzen und Datenschutz.</p>
+      </details>
+      <details>
+        <summary>Wie lange dauert eine Stufe?</summary>
+        <p>Für dich als Lehrkraft etwa zwei bis drei Stunden pro Stufe. Die Unterrichtsideen selbst reichen von einer Einzelstunde bis zur Projektwoche.</p>
+      </details>
+      <details>
+        <summary>Wie komme ich an einen Zugang?</summary>
+        <p>Zugänge vergeben wir aktuell direkt. Schreib uns an die im <a href={withBase('/impressum/')}>Impressum</a> genannte Adresse.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="cta-band">
+      <div>
+        <h2>Bereit loszulegen?</h2>
+        <p>Melde dich an und starte mit dem Basismodul.</p>
+      </div>
+      <a class="btn" href={withBase('/lernplattform/')}>Zur Lernplattform →</a>
+    </div>
+  </section>
+</Base>
