@@ -1007,3 +1007,111 @@ h1 {
     print-color-adjust: exact;
   }
 }
+
+/* ---------- Module, Live, Aufgaben ---------- */
+.card-badge {
+  color: var(--teal) !important;
+  font-weight: 700;
+  margin: 0 !important;
+}
+.platform-head .card-badge {
+  font-size: 1.2rem;
+  margin-top: -0.3rem !important;
+}
+.level-live {
+  display: flex;
+  gap: 1.2rem;
+  align-items: flex-start;
+  border: 2px solid var(--sun);
+}
+.cert-checks {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 1rem;
+  display: grid;
+  gap: 0.25rem;
+}
+.cert-checks li::before {
+  content: '○ ';
+  color: var(--ink-soft);
+}
+.cert-checks li.ok::before {
+  content: '✓ ';
+  color: var(--teal);
+  font-weight: 800;
+}
+.live-placeholder {
+  border-color: var(--teal);
+}
+.task-placeholder {
+  border-style: solid;
+  border-color: var(--accent);
+}
+.task-placeholder em {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+  margin-top: 0.2rem;
+}
+.cert-modules {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0 1.5rem;
+}
+.cert-modules li {
+  display: grid;
+}
+.cert-modules span {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+}
+.cert-sign {
+  margin: 3rem auto 0;
+  width: 260px;
+  border-top: 2px solid var(--ink);
+  padding-top: 0.3rem;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+.module-list {
+  counter-reset: none;
+}
+.timeline {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+}
+.timeline li {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1rem 1.3rem;
+  box-shadow: var(--shadow);
+}
+.timeline .t-icon {
+  font-size: 2rem;
+  line-height: 1;
+}
+.timeline h3 {
+  margin: 0;
+}
+.timeline p {
+  margin: 0.2rem 0 0;
+  color: var(--ink-soft);
+}
+.timeline .t-meta {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--teal);
+}
+.timeline .t-live {
+  border: 2px solid var(--sun);
+}
