@@ -7,10 +7,9 @@ import { CERT_TITLE, SITE_TITLE, withBase } from '../lib/paths';
 interface Props {
   title?: string;
   description?: string;
-  noindex?: boolean;
 }
 
-const { title, description, noindex = false } = Astro.props;
+const { title, description } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE_TITLE}` : `${SITE_TITLE} · ${CERT_TITLE}`;
 const desc = description ?? 'Das Zertifikat für Lehrkräfte: Kindern spielerisch und altersgerecht den Umgang mit KI beibringen.';
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -23,7 +22,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
-    {noindex && <meta name="robots" content="noindex" />}
+    <!-- Kundenzugang: nicht in Suchmaschinen. Outreach läuft über ai4parents.de -->
+    <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <link rel="canonical" href={canonical} />
     <meta property="og:title" content={fullTitle} />

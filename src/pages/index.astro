@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { CERT_SUBTITLE, CERT_TITLE, withBase } from '../lib/paths';
+import { CERT_SUBTITLE, CERT_TITLE, SCHOOLS_URL, withBase } from '../lib/paths';
 import { levels } from '../lib/levels';
 
 const steps = [
@@ -128,7 +128,7 @@ const benefits = [
       </details>
       <details>
         <summary>Wie komme ich an einen Zugang?</summary>
-        <p>Zugänge vergeben wir aktuell direkt. Schreib uns an die im <a href={withBase('/impressum/')}>Impressum</a> genannte Adresse.</p>
+        <p>Meist bucht die Schule für ihr Kollegium, danach bekommt jede Lehrkraft ihre Zugangsdaten per E-Mail. Alle Infos für Schulen und die Anfrage findest du auf <a href={SCHOOLS_URL} rel="noopener">ai4parents.de</a>.</p>
       </details>
     </div>
   </section>
@@ -136,8 +136,8 @@ const benefits = [
   <section class="container section">
     <div class="cta-band">
       <div>
-        <h2>Bereit loszulegen?</h2>
-        <p>Melde dich an und starte mit dem Kick-off und Modul 1.</p>
+        <h2>Schon dabei?</h2>
+        <p>Melde dich an und starte mit dem Kick-off. Noch keinen Zugang? <a class="on-dark" href={SCHOOLS_URL} rel="noopener">Angebot für eure Schule anfragen</a>.</p>
       </div>
       <a class="btn" href={withBase('/lernplattform/')}>Zur Lernplattform →</a>
     </div>
