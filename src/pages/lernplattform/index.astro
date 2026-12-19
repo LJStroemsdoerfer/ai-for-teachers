@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import { withBase } from '../../lib/paths';
 ---
 
-<Base title="Lernplattform" description="Login für Lehrkräfte zum Zertifikat „KI spielend lehren“." noindex>
+<Base title="Lernplattform" description="Login für Lehrkräfte zum Zertifikat „KI spielend lehren“.">
   <section class="container platform">
     <!-- Login-Fenster: einzig sichtbarer Inhalt ohne Anmeldung -->
     <div class="login-wrap" id="login" hidden>
@@ -25,7 +25,7 @@ import { withBase } from '../../lib/paths';
         </label>
         <p class="login-error" id="login-error" role="alert" hidden></p>
         <button class="btn" type="submit" id="login-btn">Anmelden</button>
-        <p class="login-help">Noch keinen Zugang oder Passwort vergessen? Schreib uns, Kontakt im <a href={withBase('/impressum/')}>Impressum</a>.</p>
+        <p class="login-help">Noch keinen Zugang oder Passwort vergessen? Schreib uns, die E-Mail-Adresse steht im <a href={withBase('/impressum/')}>Impressum</a>.</p>
       </form>
     </div>
 

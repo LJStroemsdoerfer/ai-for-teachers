@@ -1,11 +1,11 @@
 ---
-import { withBase } from '../lib/paths';
+import { SCHOOLS_URL, withBase } from '../lib/paths';
 const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
   <div class="container footer-inner">
-    <p>© {year} AI for Teachers · Ein Projekt von <a href="https://ai4parents.de" rel="noopener">AI for Parents</a></p>
+    <p>© {year} <a href="https://ai4parents.de" rel="noopener">AI for Parents</a> · <a href={SCHOOLS_URL} rel="noopener">Angebot für Schulen</a></p>
     <ul>
       <li><a href={withBase('/impressum/')}>Impressum</a></li>
       <li><a href={withBase('/datenschutz/')}>Datenschutz</a></li>

@@ -1160,3 +1160,21 @@ h1 {
 .cert-status {
   margin-top: 2.5rem;
 }
+
+/* ---------- Eine Marke mit AI for Parents ---------- */
+.brand-tag {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background: var(--teal);
+  color: #fff;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+}
+.cta-band a.on-dark {
+  color: var(--sun);
+}
+.site-footer a {
+  color: inherit;
+}
