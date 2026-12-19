@@ -10,6 +10,13 @@
 //   stufen/<NN-stufe>/_stufe.md         Altersstufe; Lektionen darin brauchen modul: "1".."4"
 // Lektion mit type: aufgabe = Praxisaufgabe (steht im Modul immer am Ende).
 //
+// Lerneinheit (type: einheit): 5 Min. Video, Lesetext und Quiz, alle drei im selben 16:9-Rahmen.
+//   video: { title, duration, topics: [Themen, die ins Video gehören] }
+//   quiz:  - frage: …
+//            antworten: ["*richtige Antwort", "falsche Antwort", …]   (Stern = richtig)
+//            erklaerung: …
+//   Text der Datei = Lesematerial. Eine Zeile nur mit --- beginnt eine neue Seite im Rahmen.
+//
 // Sonderzeilen in Lektionen:
 //   ::video Thema des Videos | 5 Min.        → Video-Platzhalter
 //   ::material Titel des Materials | PDF     → Platzhalter für einen Download
@@ -48,6 +55,15 @@ function render(md) {
 
 const read = (file) => matter(readFileSync(file, 'utf8'));
 const subdirs = (d) => readdirSync(d).filter((x) => statSync(join(d, x)).isDirectory()).sort();
+function quizOf(list = [], file) {
+  return list.map((q, i) => {
+    const options = (q.antworten || []).map((a) => ({ text: String(a).replace(/^\*\s*/, ''), correct: String(a).startsWith('*') }));
+    if (!q.frage || options.length < 2 || options.filter((o) => o.correct).length !== 1)
+      throw new Error(`${file}: Quizfrage ${i + 1} braucht frage, mindestens zwei antworten und genau eine mit *`);
+    return { q: String(q.frage), options, explain: String(q.erklaerung || '') };
+  });
+}
+
 const strip = (name) => name.replace(/^\d+-/, '').replace(/\.md$/, '');
 
 function lessons(d, scope, extra = {}) {
@@ -57,6 +73,14 @@ function lessons(d, scope, extra = {}) {
     .map((f) => {
       const l = read(join(d, f));
       const slug = strip(f);
+      const einheit = l.data.type === 'einheit';
+      const unit = einheit
+        ? {
+            video: { title: l.data.video?.title || l.data.title, duration: l.data.video?.duration || '5 Min.', topics: l.data.video?.topics || [] },
+            pages: l.content.split(/^---\s*$/m).map((p) => p.trim()).filter(Boolean).map(render),
+            quiz: quizOf(l.data.quiz, f),
+          }
+        : {};
       return {
         slug,
         key: `${scope}/${slug}`, // Fortschritt: Grundlagen gelten stufenübergreifend
@@ -65,8 +89,9 @@ function lessons(d, scope, extra = {}) {
         summary: l.data.summary || '',
         modul: String(l.data.modul || ''),
         type: l.data.type || 'lektion',
-        videos: [...l.content.matchAll(/^::video\s+([^|\n]+)/gm)].map((m) => m[1].trim()),
-        html: render(l.content),
+        videos: einheit ? [unit.video.title] : [...l.content.matchAll(/^::video\s+([^|\n]+)/gm)].map((m) => m[1].trim()),
+        html: einheit ? '' : render(l.content),
+        ...unit,
         ...extra,
       };
     });
