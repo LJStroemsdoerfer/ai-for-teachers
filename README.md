@@ -87,7 +87,7 @@ Sobald ein Video fertig ist, wird die `::video`-Zeile durch die Einbettung erset
 Jeder Push auf `main` baut die Seite über `.github/workflows/deploy.yml` und veröffentlicht sie.
 Einmalige Einrichtung: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 
-Domain: **www.the-ai-teacher.de** (steht in `public/CNAME`).
+Aktuell: **https://ljstroemsdoerfer.github.io/ai-for-teachers/**. Geplante Domain: **www.the-ai-teacher.de**.
 
 1. **Settings → Pages → Custom domain:** `www.the-ai-teacher.de` eintragen, nach der DNS-Prüfung „Enforce HTTPS“ anhaken.
 2. **DNS beim Registrar:**
