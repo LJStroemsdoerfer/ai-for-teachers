@@ -1,0 +1,31 @@
+---
+import { withBase } from '../lib/paths';
+
+const nav = [
+  { href: withBase('/'), label: 'Startseite', exact: true },
+  { href: withBase('/lernplattform/'), label: 'Lernplattform', exact: false },
+];
+const path = Astro.url.pathname;
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href={withBase('/')}>
+      <img src={withBase('/favicon.svg')} alt="" width="36" height="36" />
+      <span>AI <em>for</em> Teachers</span>
+    </a>
+    <nav aria-label="Hauptnavigation">
+      <ul>
+        {
+          nav.map(({ href, label, exact }) => (
+            <li>
+              <a href={href} aria-current={(exact ? path === href : path.startsWith(href)) ? 'page' : undefined}>
+                {label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>

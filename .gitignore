@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+.DS_Store
+# Klartext-Inhalte und Schlüssel gehören NICHT ins (öffentliche) Repo
+inhalte/
+*.key
+zugaenge/
+*.xlsx
