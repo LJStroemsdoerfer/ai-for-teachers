@@ -29,6 +29,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={desc} />
     <meta property="og:locale" content="de_DE" />
+    <!-- Angemeldet? Dann gleich die Reiter zeigen (Details in lib/gate.ts) -->
+    <script is:inline>
+      if (sessionStorage.getItem('aft.session') || localStorage.getItem('aft.session')) document.documentElement.classList.add('logged-in');
+    </script>
   </head>
   <body>
     <a class="skip-link" href="#main">Zum Inhalt springen</a>
