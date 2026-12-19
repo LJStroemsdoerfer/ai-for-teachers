@@ -13,10 +13,19 @@ export interface Lesson {
   duration: string;
   summary: string;
   modul: string;
-  type: 'lektion' | 'aufgabe';
+  type: 'lektion' | 'aufgabe' | 'einheit';
   part?: 'grundlagen' | 'stufe';
   videos: string[];
   html: string;
+  /** nur bei type „einheit“: Video, Lesetext (Seiten) und Quiz im selben 16:9-Rahmen */
+  video?: { title: string; duration: string; topics: string[] };
+  pages?: string[];
+  quiz?: QuizQuestion[];
+}
+export interface QuizQuestion {
+  q: string;
+  options: { text: string; correct: boolean }[];
+  explain: string;
 }
 interface Meta {
   slug: string;
@@ -50,7 +59,7 @@ const esc = (s: string) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /* ---------- Fortschritt (lokal im Browser) ---------- */
-type Progress = { done: Record<string, string>; name?: string };
+type Progress = { done: Record<string, string>; quiz?: Record<string, { score: number; total: number }>; name?: string };
 const progressKey = (s: Session) => `aft.progress.${s.id}`;
 function loadProgress(s: Session): Progress {
   try {
@@ -78,7 +87,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
   const modulesDone = (s: Stufe) => s.modules.filter((m) => complete(m.lessons)).length;
   const doneStufen = () => course.stufen.filter(stufeComplete);
 
-  const bar = (ls: Lesson[], label: string, unit = 'Lektionen') => {
+  const bar = (ls: Lesson[], label: string, unit = 'Einheiten') => {
     const pct = Math.round((countOf(ls) / Math.max(1, ls.length)) * 100);
     return `<div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt ${esc(label)}"><span style="width:${pct}%"></span></div>
       <p class="progress-label">${countOf(ls)} von ${ls.length} ${unit}${complete(ls) ? ' · <strong>abgeschlossen ✓</strong>' : ''}</p>`;
@@ -94,7 +103,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <button type="button" class="btn btn-ghost btn-small" data-action="logout">Abmelden</button>
       </div>
     </div>
-    <div class="draft-note">🚧 <strong>Pilotversion:</strong> Videos, Materialien und der Upload für Praxisaufgaben folgen. Bis dahin siehst du Platzhalter mit dem jeweiligen Thema.</div>`;
+    <div class="draft-note">🚧 <strong>Pilotversion:</strong> Die Videos, Materialien und der Upload für Praxisaufgaben folgen. Bis dahin zeigt der Videorahmen, welche Themen das Video behandelt. Lesetexte und Quiz sind schon da.</div>`;
 
   const card = (opts: { href: string; icon: string; eyebrow: string; title: string; badge?: string; text: string; lessons: Lesson[]; cls?: string; unit?: string }) => `
     <article class="card level-card ${opts.cls ?? ''}">
@@ -127,7 +136,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
     </article>`;
 
   const chips = (x: Lesson) =>
-    `<ul class="chips">${x.type === 'aufgabe' ? '<li>📤 Praxisaufgabe</li>' : ''}${x.part === 'stufe' ? '<li class="chip-stufe">🎯 für deine Altersstufe</li>' : ''}${x.part === 'grundlagen' && x.type !== 'aufgabe' ? '<li>Grundlagen</li>' : ''}${x.duration ? `<li>⏱ ${esc(x.duration)}</li>` : ''}${x.videos.length ? `<li>🎬 ${x.videos.length} Video</li>` : ''}${isDone(x) ? `<li>${x.type === 'aufgabe' ? 'eingereicht' : 'erledigt'} ✓</li>` : ''}</ul>`;
+    `<ul class="chips">${x.type === 'aufgabe' ? '<li>📤 Praxisaufgabe</li>' : ''}${x.part === 'stufe' ? '<li class="chip-stufe">🎯 für deine Altersstufe</li>' : ''}${x.part === 'grundlagen' && x.type !== 'aufgabe' ? '<li>Grundlagen</li>' : ''}${x.duration ? `<li>⏱ ${esc(x.duration)}</li>` : ''}${x.type === 'einheit' ? `<li>🎬 Video</li><li>📖 Lesen</li><li>✅ Quiz · ${x.quiz?.length ?? 0} Fragen</li>` : x.videos.length ? `<li>🎬 ${x.videos.length} Video</li>` : ''}${isDone(x) ? `<li>${x.type === 'aufgabe' ? 'eingereicht' : x.type === 'einheit' ? 'Quiz bestanden' : 'erledigt'} ✓</li>` : ''}</ul>`;
 
   const lessonList = (ls: Lesson[], base: string) => `
     <ol class="lesson-list">
@@ -145,6 +154,161 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         )
         .join('')}
     </ol>`;
+
+
+  /* ---------- Lerneinheit: Video → Lesen → Quiz, alle im selben 16:9-Rahmen ---------- */
+  type Step = 'video' | 'lesen' | 'quiz';
+  type UnitState = {
+    key: string;
+    step: Step;
+    page: number;
+    qi: number; // aktuelle Frage, = Anzahl Fragen → Ergebnis
+    picked: number | null;
+    checked: boolean;
+    correct: number;
+    order: number[][]; // gemischte Reihenfolge der Antworten je Frage
+  };
+  let unit: UnitState | null = null;
+  const shuffle = (n: number) => {
+    const a = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  /** Bestanden ab zwei Dritteln richtiger Antworten (3 von 4, 2 von 3). */
+  const passMark = (n: number) => Math.ceil((n * 2) / 3);
+  const freshQuiz = (x: Lesson) => ({ qi: 0, picked: null, checked: false, correct: 0, order: (x.quiz ?? []).map((q) => shuffle(q.options.length)) });
+  const unitState = (x: Lesson) => {
+    if (!unit || unit.key !== x.key) unit = { key: x.key, step: 'video', page: 0, ...freshQuiz(x) };
+    return unit;
+  };
+
+  function unitPlayer(x: Lesson, nextHref: string, nextLabel: string) {
+    const st = unitState(x);
+    const pages = x.pages ?? [];
+    const quiz = x.quiz ?? [];
+    const steps: [Step, string, string][] = [
+      ['video', '🎬', 'Video'],
+      ['lesen', '📖', 'Lesen'],
+      ['quiz', '✅', 'Quiz'],
+    ];
+    const tabs = `<div class="unit-steps" role="tablist" aria-label="Schritte der Einheit">${steps
+      .map(
+        ([id, icon, label], i) =>
+          `<button type="button" role="tab" aria-selected="${st.step === id}" class="${st.step === id ? 'is-active' : ''}" data-action="unit-step" data-step="${id}"><span>${i + 1}</span>${icon} ${label}</button>`,
+      )
+      .join('')}</div>`;
+
+    let body = '';
+    let foot = '';
+    if (st.step === 'video') {
+      const v = x.video!;
+      body = `<div class="unit-video">
+          <div class="unit-video-play" aria-hidden="true">▶</div>
+          <div>
+            <p class="unit-kicker">Video folgt · ${esc(v.duration)}</p>
+            <h2>${esc(v.title)}</h2>
+            ${v.topics.length ? `<p class="unit-video-sub">Das kommt ins Video:</p><ul>${v.topics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+          </div>
+        </div>`;
+      foot = `<span class="unit-meta">Erklärvideo mit KI-Avatar, gekennzeichnet nach Art. 50 KI-Verordnung</span><button type="button" class="btn btn-small" data-action="unit-step" data-step="lesen">Weiter zum Lesen →</button>`;
+    } else if (st.step === 'lesen') {
+      const p = Math.min(st.page, pages.length - 1);
+      body = `<div class="prose unit-read">${pages[p] ?? ''}</div>`;
+      foot = `<button type="button" class="btn btn-ghost btn-small" data-action="unit-page" data-dir="-1" ${p === 0 ? 'disabled' : ''}>← Zurück</button>
+        <span class="unit-meta">Seite ${p + 1} von ${pages.length}</span>
+        ${
+          p < pages.length - 1
+            ? `<button type="button" class="btn btn-small" data-action="unit-page" data-dir="1">Weiter →</button>`
+            : `<button type="button" class="btn btn-small" data-action="unit-step" data-step="quiz">Zum Quiz →</button>`
+        }`;
+    } else if (st.qi >= quiz.length) {
+      const need = passMark(quiz.length);
+      const passed = st.correct >= need;
+      body = `<div class="unit-result ${passed ? 'is-passed' : ''}">
+          <div class="unit-result-icon" aria-hidden="true">${passed ? '🎉' : '🔁'}</div>
+          <h2>${passed ? 'Bestanden!' : 'Fast geschafft'}</h2>
+          <p class="unit-score">${st.correct} von ${quiz.length} richtig</p>
+          <p>${passed ? 'Die Einheit ist abgeschlossen und zählt für dein Modul.' : `Zum Bestehen brauchst du ${need} richtige Antworten. Schau dir den Lesetext noch einmal an und versuch es erneut.`}</p>
+        </div>`;
+      foot = `<button type="button" class="btn btn-ghost btn-small" data-action="unit-retry">Quiz wiederholen</button>
+        ${passed ? `<a class="btn btn-small" href="${nextHref}">${esc(nextLabel)} →</a>` : `<button type="button" class="btn btn-small" data-action="unit-step" data-step="lesen">Zum Lesetext</button>`}`;
+    } else {
+      const q = quiz[st.qi];
+      const order = st.order[st.qi];
+      body = `<fieldset class="unit-quiz">
+          <legend><span class="unit-kicker">Frage ${st.qi + 1} von ${quiz.length}</span>${esc(q.q)}</legend>
+          <div class="unit-options">${order
+            .map((oi) => {
+              const o = q.options[oi];
+              const state = st.checked ? (o.correct ? 'is-correct' : st.picked === oi ? 'is-wrong' : '') : st.picked === oi ? 'is-picked' : '';
+              return `<button type="button" class="unit-option ${state}" data-action="unit-pick" data-i="${oi}" aria-pressed="${st.picked === oi}" ${st.checked ? 'disabled' : ''}>${esc(o.text)}</button>`;
+            })
+            .join('')}</div>
+          ${
+            st.checked
+              ? `<p class="unit-feedback ${q.options[st.picked!]?.correct ? 'ok' : 'no'}" role="status"><strong>${q.options[st.picked!]?.correct ? 'Richtig.' : 'Nicht ganz.'}</strong> ${esc(q.explain)}</p>`
+              : ''
+          }
+        </fieldset>`;
+      foot = `<span class="unit-meta">${st.correct} richtig bisher · bestanden ab ${passMark(quiz.length)} von ${quiz.length}</span>
+        ${
+          st.checked
+            ? `<button type="button" class="btn btn-small" data-action="unit-next">${st.qi + 1 < quiz.length ? 'Nächste Frage →' : 'Ergebnis ansehen →'}</button>`
+            : `<button type="button" class="btn btn-small" data-action="unit-check" ${st.picked === null ? 'disabled' : ''}>Antwort prüfen</button>`
+        }`;
+    }
+    const best = progress.quiz?.[x.key];
+    return `<section class="unit" aria-label="Lerneinheit">
+        ${tabs}
+        <div class="unit-frame unit-frame-${st.step}">
+          <div class="unit-body">${body}</div>
+          <div class="unit-foot">${foot}</div>
+        </div>
+        ${best ? `<p class="muted unit-best">Bestes Quiz-Ergebnis: ${best.score} von ${best.total}${isDone(x) ? ' · bestanden ✓' : ''}</p>` : ''}
+      </section>`;
+  }
+
+  function unitAction(action: string, el: HTMLElement) {
+    if (!unit) return;
+    const key = unit.key;
+    const x = course.live.flatMap((l) => l.lessons).concat(course.stufen.flatMap(allLessons)).find((l) => l.key === key);
+    if (!x) return;
+    const quiz = x.quiz ?? [];
+    if (action === 'unit-step') {
+      const step = el.dataset.step as Step;
+      if (step === 'quiz' && (unit.step !== 'quiz' || unit.qi >= quiz.length)) Object.assign(unit, freshQuiz(x));
+      unit.step = step;
+      if (step === 'lesen' && unit.page >= (x.pages?.length ?? 1)) unit.page = 0;
+    } else if (action === 'unit-page') {
+      unit.page = Math.max(0, Math.min((x.pages?.length ?? 1) - 1, unit.page + Number(el.dataset.dir)));
+    } else if (action === 'unit-pick' && !unit.checked) {
+      unit.picked = Number(el.dataset.i);
+    } else if (action === 'unit-check' && unit.picked !== null) {
+      unit.checked = true;
+      if (quiz[unit.qi].options[unit.picked].correct) unit.correct++;
+    } else if (action === 'unit-next') {
+      Object.assign(unit, { qi: unit.qi + 1, picked: null, checked: false });
+      if (unit.qi >= quiz.length) {
+        const prev = progress.quiz?.[key];
+        if (!prev || unit.correct > prev.score) progress.quiz = { ...progress.quiz, [key]: { score: unit.correct, total: quiz.length } };
+        if (unit.correct >= passMark(quiz.length) && !progress.done[key]) progress.done[key] = new Date().toISOString();
+        saveProgress(session, progress);
+      }
+    } else if (action === 'unit-retry') {
+      Object.assign(unit, freshQuiz(x));
+    }
+    const top = root.querySelector('.unit')?.getBoundingClientRect().top ?? 0;
+    route();
+    // Fokus im Rahmen halten, damit Tastatur- und Screenreader-Nutzung nicht oben neu startet
+    const frame = root.querySelector<HTMLElement>('.unit-frame');
+    if (frame && top < 0) root.querySelector('.unit')?.scrollIntoView({ block: 'start' });
+    const same = `[data-action="${action}"]${el.dataset.i ? `[data-i="${el.dataset.i}"]` : ''}${el.dataset.step ? `[data-step="${el.dataset.step}"]` : ''}`;
+    const target = frame?.parentElement?.querySelector<HTMLElement>(`${same}:not([disabled])`) ?? frame?.querySelector<HTMLElement>('.unit-foot .btn:not([disabled]), .unit-option:not([disabled])');
+    target?.focus({ preventScroll: true });
+  }
 
   /* ---------- Seiten ---------- */
   function dashboard() {
@@ -242,14 +406,14 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
     const prev = ls[i - 1];
     const next = ls[i + 1];
     return `
-      ${topbar(`${crumbs}<span>Lektion ${i + 1}</span>`)}
-      <article class="lesson">
+      ${topbar(`${crumbs}<span>Einheit ${i + 1}</span>`)}
+      <article class="lesson ${x.type === 'einheit' ? 'lesson-unit' : ''}">
         <header>
-          <p class="eyebrow">${esc(eyebrow)} · Lektion ${i + 1} von ${ls.length}</p>
+          <p class="eyebrow">${esc(eyebrow)} · Einheit ${i + 1} von ${ls.length}</p>
           <h1>${esc(x.title)}</h1>
           ${chips(x)}
         </header>
-        <div class="prose">${x.html}</div>
+        ${x.type === 'einheit' ? unitPlayer(x, next ? `${base}/${esc(next.slug)}` : back.href, next ? 'Zur nächsten Einheit' : back.label) : `<div class="prose">${x.html}</div>
         <div class="lesson-actions">
           <button type="button" class="btn ${isDone(x) ? 'btn-ghost' : ''}" data-action="toggle" data-key="${esc(x.key)}">
             ${
@@ -258,8 +422,8 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
                 : isDone(x) ? 'Als nicht erledigt markieren' : 'Lektion abschließen ✓'
             }
           </button>
-        </div>
-        <nav class="lesson-nav" aria-label="Lektionen">
+        </div>`}
+        <nav class="lesson-nav" aria-label="Einheiten">
           ${prev ? `<a href="${base}/${esc(prev.slug)}">← ${esc(prev.title)}</a>` : `<a href="${back.href}">← ${esc(back.label)}</a>`}
           ${next ? `<a href="${base}/${esc(next.slug)}">${esc(next.title)} →</a>` : `<a href="${back.href}">${esc(back.label)} →</a>`}
         </nav>
@@ -353,6 +517,8 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       else progress.done[key] = new Date().toISOString();
       saveProgress(session, progress);
       route();
+    } else if (action?.startsWith('unit-')) {
+      unitAction(action, el);
     } else if (action === 'print') {
       window.print();
     }
