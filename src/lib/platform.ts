@@ -1,33 +1,49 @@
-/** Darstellung der Lernplattform nach dem Login (Hash-Routing: #/, #/stufe/x, #/stufe/x/y, #/zertifikat). */
+/**
+ * Darstellung der Lernplattform nach dem Login.
+ * Hierarchie: Altersstufe → Module → Lektionen. Dazu Kick-off/Abschluss (live) und die Seite „Aufbau“.
+ * Routen: #/, #/aufbau, #/live/<s>[/<l>], #/stufe/<s>[/<m>[/<l>]]
+ */
 import type { Session } from './auth';
 import { CERT_TITLE } from './paths';
 
 export interface Lesson {
   slug: string;
+  key: string;
   title: string;
   duration: string;
   summary: string;
   modul: string;
   type: 'lektion' | 'aufgabe';
+  part?: 'grundlagen' | 'stufe';
   videos: string[];
   html: string;
 }
-export interface Level {
+interface Meta {
   slug: string;
   title: string;
   badge: string;
   grades: string;
   icon: string;
   summary: string;
-  kind: 'live' | 'modul' | 'stufe';
   intro: string;
+}
+export interface Live extends Meta {
   lessons: Lesson[];
+}
+export interface Modul extends Meta {
+  number: string;
+}
+export interface Stufe extends Meta {
+  modules: { slug: string; lessons: Lesson[] }[];
 }
 export interface Course {
   title: string;
   subtitle: string;
   intro: string;
-  levels: Level[];
+  aufbau: { title: string; html: string };
+  live: Live[];
+  modules: Modul[];
+  stufen: Stufe[];
 }
 
 const esc = (s: string) =>
@@ -38,7 +54,8 @@ type Progress = { done: Record<string, string>; name?: string };
 const progressKey = (s: Session) => `aft.progress.${s.id}`;
 function loadProgress(s: Session): Progress {
   try {
-    return JSON.parse(localStorage.getItem(progressKey(s)) || '') as Progress;
+    const p = JSON.parse(localStorage.getItem(progressKey(s)) || '') as Progress;
+    return p && p.done ? p : { done: {} };
   } catch {
     return { done: {} };
   }
@@ -49,49 +66,89 @@ function saveProgress(s: Session, p: Progress) {
 
 export function renderApp(root: HTMLElement, course: Course, session: Session, onLogout: () => void) {
   let progress = loadProgress(session);
-  const modules = course.levels.filter((l) => l.kind === 'modul');
-  const grades = course.levels.filter((l) => l.kind === 'stufe');
-  const lives = course.levels.filter((l) => l.kind === 'live');
-  const tasks = modules.flatMap((m) => m.lessons.filter((x) => x.type === 'aufgabe').map((x) => [m, x] as const));
+  const modulMeta = (slug: string) => course.modules.find((m) => m.slug === slug)!;
+  const [kickoff, abschluss] = course.live;
 
-  const lessonKey = (l: Level, x: Lesson) => `${l.slug}/${x.slug}`;
-  const isDone = (l: Level, x: Lesson) => Boolean(progress.done[lessonKey(l, x)]);
-  const count = (l: Level) => l.lessons.filter((x) => isDone(l, x)).length;
-  const complete = (l: Level) => l.lessons.length > 0 && count(l) === l.lessons.length;
-  const modulesDone = () => modules.filter(complete).length;
-  const tasksDone = () => tasks.filter(([m, x]) => isDone(m, x)).length;
-  const eligible = () => modulesDone() === modules.length && grades.some(complete);
-  const pct = (l: Level) => Math.round((count(l) / Math.max(1, l.lessons.length)) * 100);
+  /* ---------- Fortschritt ---------- */
+  const isDone = (x: Lesson) => Boolean(progress.done[x.key]);
+  const countOf = (ls: Lesson[]) => ls.filter(isDone).length;
+  const allLessons = (s: Stufe) => s.modules.flatMap((m) => m.lessons);
+  const complete = (ls: Lesson[]) => ls.length > 0 && countOf(ls) === ls.length;
+  const stufeComplete = (s: Stufe) => complete(allLessons(s));
+  const modulesDone = (s: Stufe) => s.modules.filter((m) => complete(m.lessons)).length;
+  const doneStufen = () => course.stufen.filter(stufeComplete);
 
-  const bar = (l: Level) =>
-    `<div class="progress" role="progressbar" aria-valuenow="${pct(l)}" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt ${esc(l.title)}"><span style="width:${pct(l)}%"></span></div>
-     <p class="progress-label">${count(l)} von ${l.lessons.length} Lektionen${complete(l) ? ' · <strong>abgeschlossen ✓</strong>' : ''}</p>`;
+  const bar = (ls: Lesson[], label: string, unit = 'Lektionen') => {
+    const pct = Math.round((countOf(ls) / Math.max(1, ls.length)) * 100);
+    return `<div class="progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Fortschritt ${esc(label)}"><span style="width:${pct}%"></span></div>
+      <p class="progress-label">${countOf(ls)} von ${ls.length} ${unit}${complete(ls) ? ' · <strong>abgeschlossen ✓</strong>' : ''}</p>`;
+  };
 
+  /* ---------- Bausteine ---------- */
   const topbar = (crumbs: string) => `
     <div class="platform-bar">
       <nav class="crumbs" aria-label="Brotkrumen">${crumbs}</nav>
       <div class="user">
+        <a class="platform-link" href="#/aufbau">📖 Aufbau</a>
         <span title="Angemeldet">👤 ${esc(session.email)}</span>
         <button type="button" class="btn btn-ghost btn-small" data-action="logout">Abmelden</button>
       </div>
     </div>
     <div class="draft-note">🚧 <strong>Pilotversion:</strong> Videos, Materialien und der Upload für Praxisaufgaben folgen. Bis dahin siehst du Platzhalter mit dem jeweiligen Thema.</div>`;
 
-  const levelCard = (l: Level) => `
-    <article class="card level-card ${l.kind === 'live' ? 'level-live' : ''}">
-      <div class="card-icon" aria-hidden="true">${esc(l.icon)}</div>
+  const card = (opts: { href: string; icon: string; eyebrow: string; title: string; badge?: string; text: string; lessons: Lesson[]; cls?: string; unit?: string }) => `
+    <article class="card level-card ${opts.cls ?? ''}">
+      <div class="card-icon" aria-hidden="true">${esc(opts.icon)}</div>
       <div>
-        <p class="eyebrow">${esc(l.grades)}</p>
-        <h3><a href="#/stufe/${esc(l.slug)}">${esc(l.title)}</a></h3>
-        ${l.badge ? `<p class="card-badge">${esc(l.badge)}</p>` : ''}
-        <p>${esc(l.summary)}</p>
-        ${bar(l)}
+        <p class="eyebrow">${esc(opts.eyebrow)}</p>
+        <h3><a href="${opts.href}">${esc(opts.title)}</a></h3>
+        ${opts.badge ? `<p class="card-badge">${esc(opts.badge)}</p>` : ''}
+        <p>${esc(opts.text)}</p>
+        ${bar(opts.lessons, opts.title, opts.unit)}
       </div>
     </article>`;
 
+  const liveCard = (l: Live) =>
+    card({ href: `#/live/${l.slug}`, icon: l.icon, eyebrow: l.grades, title: l.title, badge: l.badge, text: l.summary, lessons: l.lessons, cls: 'level-live' });
+
+  const stufeCard = (s: Stufe) => `
+    <article class="card level-card">
+      <div class="card-icon" aria-hidden="true">${esc(s.icon)}</div>
+      <div>
+        <p class="eyebrow">${esc(s.grades)}</p>
+        <h3><a href="#/stufe/${esc(s.slug)}">${esc(s.title)}</a></h3>
+        <p class="card-badge">${esc(s.badge)}</p>
+        <p>${esc(s.summary)}</p>
+        <ol class="mini-modules">${s.modules
+          .map((m) => `<li class="${complete(m.lessons) ? 'ok' : ''}">${esc(modulMeta(m.slug).icon)} Modul ${esc(modulMeta(m.slug).number)}</li>`)
+          .join('')}</ol>
+        ${bar(allLessons(s), s.title)}
+      </div>
+    </article>`;
+
+  const chips = (x: Lesson) =>
+    `<ul class="chips">${x.type === 'aufgabe' ? '<li>📤 Praxisaufgabe</li>' : ''}${x.part === 'stufe' ? '<li class="chip-stufe">🎯 für deine Altersstufe</li>' : ''}${x.part === 'grundlagen' && x.type !== 'aufgabe' ? '<li>Grundlagen</li>' : ''}${x.duration ? `<li>⏱ ${esc(x.duration)}</li>` : ''}${x.videos.length ? `<li>🎬 ${x.videos.length} Video</li>` : ''}${isDone(x) ? `<li>${x.type === 'aufgabe' ? 'eingereicht' : 'erledigt'} ✓</li>` : ''}</ul>`;
+
+  const lessonList = (ls: Lesson[], base: string) => `
+    <ol class="lesson-list">
+      ${ls
+        .map(
+          (x, i) => `
+        <li class="${isDone(x) ? 'done' : ''} ${x.part === 'stufe' ? 'is-stufe' : ''}">
+          <span class="lesson-num" aria-hidden="true">${isDone(x) ? '✓' : i + 1}</span>
+          <div>
+            <a href="${base}/${esc(x.slug)}"><strong>${esc(x.title)}</strong></a>
+            <p>${esc(x.summary)}</p>
+            ${chips(x)}
+          </div>
+        </li>`,
+        )
+        .join('')}
+    </ol>`;
+
+  /* ---------- Seiten ---------- */
   function dashboard() {
-    const [kickoff, ...restLive] = lives;
-    const abschluss = restLive[restLive.length - 1];
+    const done = doneStufen();
     return `
       ${topbar('<span>Übersicht</span>')}
       <header class="platform-head">
@@ -99,100 +156,137 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <h1>${esc(course.title)}</h1>
         <p class="lead">${esc(course.subtitle)}</p>
         <div class="prose">${course.intro}</div>
+        <a class="btn btn-ghost" href="#/aufbau">📖 So ist das Zertifikat aufgebaut</a>
       </header>
+
+      ${kickoff ? `<h2>1. Start</h2>${liveCard(kickoff)}` : ''}
+
+      <h2>2. Wähle deine Altersstufe</h2>
+      <p class="muted">In jeder Altersstufe bearbeitest du die vier Module, angepasst an deine Klassen. Du kannst auch mehrere Stufen machen: Die Grundlagen zählen dann gleich mit.</p>
+      <div class="grid grid-2">${course.stufen.map(stufeCard).join('')}</div>
+
+      ${abschluss ? `<h2>3. Abschluss</h2>${liveCard(abschluss)}` : ''}
 
       <section class="cert-status card card-static">
         <div class="card-icon" aria-hidden="true">🏅</div>
         <div>
           <h2>Stand deines Zertifikats</h2>
           <ul class="cert-checks">
-            <li class="${modulesDone() === modules.length ? 'ok' : ''}">Module: ${modulesDone()} von ${modules.length} abgeschlossen</li>
-            <li class="${tasksDone() === tasks.length ? 'ok' : ''}">Praxisaufgaben: ${tasksDone()} von ${tasks.length} eingereicht</li>
-            <li class="${grades.some(complete) ? 'ok' : ''}">Altersstufen: ${grades.filter(complete).length} von ${grades.length} abgeschlossen (mind. eine)</li>
+            ${course.stufen
+              .filter((s) => countOf(allLessons(s)) > 0)
+              .map((s) => `<li class="${stufeComplete(s) ? 'ok' : ''}">${esc(s.title)}: ${modulesDone(s)} von ${s.modules.length} Modulen</li>`)
+              .join('') || '<li>Noch keine Altersstufe begonnen</li>'}
             <li>Live-Session und Projektvorstellung: wird vom Referenten bestätigt</li>
           </ul>
-          ${eligible() ? `<a class="btn" href="#/zertifikat">Zertifikat-Vorschau ansehen</a>` : ''}
+          ${done.length ? `<a class="btn" href="#/zertifikat">Zertifikat-Vorschau ansehen</a>` : '<p class="muted">Schließe alle vier Module einer Altersstufe ab, um die Zertifikat-Vorschau zu sehen.</p>'}
         </div>
-      </section>
-
-      ${kickoff ? `<h2>Start</h2>${levelCard(kickoff)}` : ''}
-      <h2>Die vier Module</h2>
-      <p class="muted">Pflicht für alle. Je ca. 2 Stunden Video und Übung plus eine Praxisaufgabe.</p>
-      <div class="grid grid-2">${modules.map(levelCard).join('')}</div>
-      <h2>Deine Altersstufe(n)</h2>
-      <p class="muted">Fertige Unterrichtsbausteine zu den Modulen. Wähle die Stufe, die zu deiner Klasse passt, oder mach alle vier.</p>
-      <div class="grid grid-2">${grades.map(levelCard).join('')}</div>
-      ${abschluss && abschluss !== kickoff ? `<h2>Abschluss</h2>${levelCard(abschluss)}` : ''}`;
+      </section>`;
   }
 
-  function levelView(l: Level) {
+  function aufbauView() {
+    return `
+      ${topbar('<a href="#/">Übersicht</a><span>Aufbau</span>')}
+      <article class="lesson">
+        <header><p class="eyebrow">Orientierung</p><h1>${esc(course.aufbau.title)}</h1></header>
+        <div class="prose">${course.aufbau.html}</div>
+        <nav class="lesson-nav"><a href="#/">← Zur Übersicht</a>${kickoff ? `<a href="#/live/${kickoff.slug}">Zum Kick-off →</a>` : ''}</nav>
+      </article>`;
+  }
+
+  function stufeView(s: Stufe) {
+    return `
+      ${topbar(`<a href="#/">Übersicht</a><span>${esc(s.title)}</span>`)}
+      <header class="platform-head">
+        <p class="eyebrow">${esc(s.icon)} ${esc(s.grades)}</p>
+        <h1>${esc(s.title)}</h1>
+        <p class="card-badge">${esc(s.badge)}</p>
+        <div class="prose">${s.intro}</div>
+        ${bar(allLessons(s), s.title)}
+      </header>
+      <h2>Deine vier Module</h2>
+      <div class="grid grid-2">
+        ${s.modules
+          .map((m) => {
+            const meta = modulMeta(m.slug);
+            const own = m.lessons.filter((x) => x.part === 'stufe').length;
+            return card({
+              href: `#/stufe/${s.slug}/${m.slug}`,
+              icon: meta.icon,
+              eyebrow: meta.grades,
+              title: meta.title,
+              badge: meta.badge,
+              text: `${meta.summary}${own ? ` Mit ${own} ${own === 1 ? 'Baustein' : 'Bausteinen'} für ${s.title}.` : ''}`,
+              lessons: m.lessons,
+            });
+          })
+          .join('')}
+      </div>`;
+  }
+
+  function modulView(s: Stufe, m: Stufe['modules'][number]) {
+    const meta = modulMeta(m.slug);
+    return `
+      ${topbar(`<a href="#/">Übersicht</a><a href="#/stufe/${s.slug}">${esc(s.title)}</a><span>Modul ${esc(meta.number)}</span>`)}
+      <header class="platform-head">
+        <p class="eyebrow">${esc(s.icon)} ${esc(s.title)} · ${esc(meta.grades)}</p>
+        <h1>${esc(meta.title)}</h1>
+        <p class="card-badge">${esc(meta.badge)}</p>
+        <div class="prose">${meta.intro}</div>
+        ${bar(m.lessons, meta.title)}
+      </header>
+      ${lessonList(m.lessons, `#/stufe/${s.slug}/${m.slug}`)}`;
+  }
+
+  function lessonView(ls: Lesson[], x: Lesson, crumbs: string, eyebrow: string, back: { href: string; label: string }, base: string) {
+    const i = ls.indexOf(x);
+    const prev = ls[i - 1];
+    const next = ls[i + 1];
+    return `
+      ${topbar(`${crumbs}<span>Lektion ${i + 1}</span>`)}
+      <article class="lesson">
+        <header>
+          <p class="eyebrow">${esc(eyebrow)} · Lektion ${i + 1} von ${ls.length}</p>
+          <h1>${esc(x.title)}</h1>
+          ${chips(x)}
+        </header>
+        <div class="prose">${x.html}</div>
+        <div class="lesson-actions">
+          <button type="button" class="btn ${isDone(x) ? 'btn-ghost' : ''}" data-action="toggle" data-key="${esc(x.key)}">
+            ${
+              x.type === 'aufgabe'
+                ? isDone(x) ? 'Doch noch nicht eingereicht' : 'Als eingereicht markieren ✓'
+                : isDone(x) ? 'Als nicht erledigt markieren' : 'Lektion abschließen ✓'
+            }
+          </button>
+        </div>
+        <nav class="lesson-nav" aria-label="Lektionen">
+          ${prev ? `<a href="${base}/${esc(prev.slug)}">← ${esc(prev.title)}</a>` : `<a href="${back.href}">← ${esc(back.label)}</a>`}
+          ${next ? `<a href="${base}/${esc(next.slug)}">${esc(next.title)} →</a>` : `<a href="${back.href}">${esc(back.label)} →</a>`}
+        </nav>
+      </article>`;
+  }
+
+  function liveView(l: Live) {
     return `
       ${topbar(`<a href="#/">Übersicht</a><span>${esc(l.title)}</span>`)}
       <header class="platform-head">
         <p class="eyebrow">${esc(l.icon)} ${esc(l.grades)}</p>
         <h1>${esc(l.title)}</h1>
-        ${l.badge ? `<p class="card-badge">${esc(l.badge)}</p>` : ''}
         <div class="prose">${l.intro}</div>
-        ${bar(l)}
       </header>
-      <ol class="lesson-list">
-        ${l.lessons
-          .map(
-            (x, i) => `
-          <li class="${isDone(l, x) ? 'done' : ''}">
-            <span class="lesson-num" aria-hidden="true">${isDone(l, x) ? '✓' : i + 1}</span>
-            <div>
-              <a href="#/stufe/${esc(l.slug)}/${esc(x.slug)}"><strong>${esc(x.title)}</strong></a>
-              <p>${esc(x.summary)}</p>
-              <ul class="chips">${x.type === 'aufgabe' ? '<li>📤 Praxisaufgabe</li>' : ''}${x.modul ? `<li>passt zu Modul ${esc(x.modul)}</li>` : ''}${x.duration ? `<li>⏱ ${esc(x.duration)}</li>` : ''}${x.videos.length ? `<li>🎬 ${x.videos.length} Video</li>` : ''}${isDone(l, x) ? `<li>${x.type === 'aufgabe' ? 'eingereicht' : 'erledigt'}</li>` : ''}</ul>
-            </div>
-          </li>`,
-          )
-          .join('')}
-      </ol>`;
-  }
-
-  function lessonView(l: Level, x: Lesson) {
-    const i = l.lessons.indexOf(x);
-    const prev = l.lessons[i - 1];
-    const next = l.lessons[i + 1];
-    return `
-      ${topbar(`<a href="#/">Übersicht</a><a href="#/stufe/${esc(l.slug)}">${esc(l.title)}</a><span>Lektion ${i + 1}</span>`)}
-      <article class="lesson">
-        <header>
-          <p class="eyebrow">${esc(l.title)} · Lektion ${i + 1} von ${l.lessons.length}</p>
-          <h1>${esc(x.title)}</h1>
-          <ul class="chips">${x.type === 'aufgabe' ? '<li>📤 Praxisaufgabe</li>' : ''}${x.modul ? `<li>passt zu Modul ${esc(x.modul)}</li>` : ''}${x.duration ? `<li>⏱ ${esc(x.duration)}</li>` : ''}</ul>
-        </header>
-        <div class="prose">${x.html}</div>
-        <div class="lesson-actions">
-          <button type="button" class="btn ${isDone(l, x) ? 'btn-ghost' : ''}" data-action="toggle" data-key="${esc(lessonKey(l, x))}">
-            ${
-              x.type === 'aufgabe'
-                ? isDone(l, x) ? 'Doch noch nicht eingereicht' : 'Als eingereicht markieren ✓'
-                : isDone(l, x) ? 'Als nicht erledigt markieren' : 'Lektion abschließen ✓'
-            }
-          </button>
-        </div>
-        <nav class="lesson-nav" aria-label="Lektionen">
-          ${prev ? `<a href="#/stufe/${esc(l.slug)}/${esc(prev.slug)}">← ${esc(prev.title)}</a>` : `<a href="#/stufe/${esc(l.slug)}">← Zur Stufe</a>`}
-          ${next ? `<a href="#/stufe/${esc(l.slug)}/${esc(next.slug)}">${esc(next.title)} →</a>` : `<a href="#/">Zur Übersicht →</a>`}
-        </nav>
-      </article>`;
+      ${lessonList(l.lessons, `#/live/${l.slug}`)}`;
   }
 
   function certificateView() {
-    if (!eligible()) {
+    const done = doneStufen();
+    if (!done.length) {
       return `${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
-        <p class="lead">Noch nicht ganz: Schließe alle vier Module und mindestens eine Altersstufe ab.</p>`;
+        <p class="lead">Noch nicht ganz: Schließe alle vier Module einer Altersstufe ab.</p>`;
     }
-    const doneGrades = grades.filter(complete);
-    const all = doneGrades.length === grades.length;
+    const all = done.length === course.stufen.length;
     const name = progress.name || '';
     const fmt = (d: Date) => d.toLocaleDateString('de-DE', { year: 'numeric', month: 'long', day: 'numeric' });
-    const dates = Object.values(progress.done).map((d) => new Date(d).getTime()).sort();
-    const from = fmt(new Date(dates[0] ?? Date.now()));
-    const to = fmt(new Date());
+    const dates = Object.values(progress.done).map((d) => new Date(d).getTime()).sort((a, b) => a - b);
     return `
       ${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
       <p class="muted no-print">Das ist eine Vorschau. Das offizielle, unterschriebene Zertifikat erhältst du nach der Abschluss-Session.</p>
@@ -207,27 +301,43 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <p class="cert-sub">${esc(course.subtitle)}</p>
         <p class="cert-for">Hiermit wird bestätigt, dass</p>
         <p class="cert-person">${esc(name || session.email)}</p>
-        <p>im Zeitraum ${esc(from)} bis ${esc(to)} die Fortbildungsreihe im Umfang von <strong>12 Zeitstunden</strong> erfolgreich abgeschlossen hat:</p>
-        <ul class="cert-modules">${modules.map((m) => `<li><strong>${esc(m.title)}</strong><span>${esc(m.badge)}</span></li>`).join('')}</ul>
-        <p>mit Unterrichtsbausteinen für ${doneGrades.length === 1 ? 'die Altersstufe' : 'die Altersstufen'}:</p>
-        <ul class="cert-levels">${doneGrades.map((l) => `<li>${esc(l.icon)} ${esc(l.title)} · ${esc(l.badge)}</li>`).join('')}</ul>
+        <p>im Zeitraum ${esc(fmt(new Date(dates[0] ?? Date.now())))} bis ${esc(fmt(new Date()))} die Fortbildungsreihe im Umfang von <strong>12 Zeitstunden</strong> für ${done.length === 1 ? 'die Altersstufe' : 'die Altersstufen'}</p>
+        <ul class="cert-levels">${done.map((s) => `<li>${esc(s.icon)} ${esc(s.title)} · ${esc(s.badge)}</li>`).join('')}</ul>
+        <p>mit den folgenden Modulen erfolgreich abgeschlossen hat:</p>
+        <ul class="cert-modules">${course.modules.map((m) => `<li><strong>${esc(m.title)}</strong><span>${esc(m.badge)}</span></li>`).join('')}</ul>
         <div class="cert-sign"><span>Unterschrift Referent</span></div>
       </div>`;
   }
 
   function route() {
-    const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-    let html: string;
-    if (parts[0] === 'stufe') {
-      const l = course.levels.find((x) => x.slug === parts[1]);
-      const x = l?.lessons.find((y) => y.slug === parts[2]);
-      html = l ? (x ? lessonView(l, x) : levelView(l)) : dashboard();
-    } else if (parts[0] === 'zertifikat') {
-      html = certificateView();
-    } else {
-      html = dashboard();
+    const [kind, a, b, c] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+    let html = '';
+    if (kind === 'aufbau') html = aufbauView();
+    else if (kind === 'zertifikat') html = certificateView();
+    else if (kind === 'live') {
+      const l = course.live.find((x) => x.slug === a);
+      const x = l?.lessons.find((y) => y.slug === b);
+      if (l && x)
+        html = lessonView(l.lessons, x, `<a href="#/">Übersicht</a><a href="#/live/${l.slug}">${esc(l.title)}</a>`, l.title, { href: '#/', label: 'Zur Übersicht' }, `#/live/${l.slug}`);
+      else if (l) html = liveView(l);
+    } else if (kind === 'stufe') {
+      const s = course.stufen.find((x) => x.slug === a);
+      const m = s?.modules.find((x) => x.slug === b);
+      const x = m?.lessons.find((y) => y.slug === c);
+      if (s && m && x) {
+        const meta = modulMeta(m.slug);
+        html = lessonView(
+          m.lessons,
+          x,
+          `<a href="#/">Übersicht</a><a href="#/stufe/${s.slug}">${esc(s.title)}</a><a href="#/stufe/${s.slug}/${m.slug}">Modul ${esc(meta.number)}</a>`,
+          `${s.title} · Modul ${meta.number}`,
+          { href: `#/stufe/${s.slug}`, label: `Zu ${s.title}` },
+          `#/stufe/${s.slug}/${m.slug}`,
+        );
+      } else if (s && m) html = modulView(s, m);
+      else if (s) html = stufeView(s);
     }
-    root.innerHTML = html;
+    root.innerHTML = html || dashboard();
   }
 
   root.onclick = (e) => {

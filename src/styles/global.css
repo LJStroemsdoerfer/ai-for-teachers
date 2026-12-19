@@ -819,7 +819,7 @@ h1 {
   display: grid;
   gap: 0.8rem;
 }
-.lesson-list li {
+.lesson-list > li {
   display: flex;
   gap: 1rem;
   background: var(--surface);
@@ -827,7 +827,7 @@ h1 {
   border-radius: var(--radius);
   padding: 1rem 1.3rem;
 }
-.lesson-list li.done {
+.lesson-list > li.done {
   border-left: 6px solid var(--teal);
 }
 .lesson-list p {
@@ -1114,4 +1114,49 @@ h1 {
 }
 .timeline .t-live {
   border: 2px solid var(--sun);
+}
+
+/* ---------- Altersstufe → Module ---------- */
+.platform-link {
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--ink);
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+}
+.platform-link:hover {
+  background: var(--sun);
+}
+.platform-head .btn-ghost {
+  margin-top: 0.5rem;
+}
+.mini-modules {
+  list-style: none;
+  padding: 0;
+  margin: 0.8rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.mini-modules li {
+  font-size: 0.8rem;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+}
+.mini-modules li.ok {
+  background: rgb(43 179 163 / 0.15);
+  border-color: var(--teal);
+}
+.lesson-list > li.is-stufe {
+  background: linear-gradient(90deg, rgb(255 209 102 / 0.18), var(--surface) 40%);
+}
+.chips .chip-stufe {
+  background: rgb(255 209 102 / 0.4);
+  border-color: var(--sun);
+  font-weight: 700;
+}
+.cert-status {
+  margin-top: 2.5rem;
 }

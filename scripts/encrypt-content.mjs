@@ -3,13 +3,12 @@
 //
 //   CONTENT_DIR=… CONTENT_KEY_FILE=… npm run content:encrypt
 //
-// Aufbau von inhalte/:
-//   kurs.md                       Titel + Begrüßungstext der Lernplattform
-//   <NN-stufe>/_stufe.md          Metadaten einer Stufe (title, grades, icon, summary, required)
-//   <NN-stufe>/<NN-lektion>.md    Lektionen (title, duration), Reihenfolge = Dateiname
-//
-// _stufe.md: kind = live (Kick-off/Abschluss) | modul (Pflicht) | stufe (Altersstufe, mind. eine)
-// Lektion: type: aufgabe (Praxisaufgabe), modul: "1" (bei Altersstufen: passt zu Modul …)
+// Aufbau von inhalte/ (Hierarchie: Altersstufe → Module → Lektionen):
+//   kurs.md, aufbau.md                  Begrüßung und Seite „So ist das Zertifikat aufgebaut“
+//   live/<NN-name>/_stufe.md            Kick-off und Abschluss (Live-Sessions)
+//   module/<NN-modul>/_modul.md         Modul-Metadaten; Lektionen darin = Grundlagen für alle Stufen
+//   stufen/<NN-stufe>/_stufe.md         Altersstufe; Lektionen darin brauchen modul: "1".."4"
+// Lektion mit type: aufgabe = Praxisaufgabe (steht im Modul immer am Ende).
 //
 // Sonderzeilen in Lektionen:
 //   ::video Thema des Videos | 5 Min.        → Video-Platzhalter
@@ -48,42 +47,82 @@ function render(md) {
 }
 
 const read = (file) => matter(readFileSync(file, 'utf8'));
+const subdirs = (d) => readdirSync(d).filter((x) => statSync(join(d, x)).isDirectory()).sort();
+const strip = (name) => name.replace(/^\d+-/, '').replace(/\.md$/, '');
+
+function lessons(d, scope, extra = {}) {
+  return readdirSync(d)
+    .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
+    .sort()
+    .map((f) => {
+      const l = read(join(d, f));
+      const slug = strip(f);
+      return {
+        slug,
+        key: `${scope}/${slug}`, // Fortschritt: Grundlagen gelten stufenübergreifend
+        title: l.data.title,
+        duration: l.data.duration || '',
+        summary: l.data.summary || '',
+        modul: String(l.data.modul || ''),
+        type: l.data.type || 'lektion',
+        videos: [...l.content.matchAll(/^::video\s+([^|\n]+)/gm)].map((m) => m[1].trim()),
+        html: render(l.content),
+        ...extra,
+      };
+    });
+}
+
 const course = read(join(dir, 'kurs.md'));
-const levels = readdirSync(dir)
-  .filter((d) => statSync(join(dir, d)).isDirectory())
-  .sort()
-  .map((d) => {
-    const meta = read(join(dir, d, '_stufe.md'));
-    const slug = d.replace(/^\d+-/, '');
-    const lessons = readdirSync(join(dir, d))
-      .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
-      .sort()
-      .map((f) => {
-        const l = read(join(dir, d, f));
-        return {
-          slug: f.replace(/^\d+-/, '').replace(/\.md$/, ''),
-          title: l.data.title,
-          duration: l.data.duration || '',
-          modul: l.data.modul || '',
-          type: l.data.type || 'lektion',
-          summary: l.data.summary || '',
-          videos: [...l.content.matchAll(/^::video\s+([^|\n]+)/gm)].map((m) => m[1].trim()),
-          html: render(l.content),
-        };
-      });
-    return { slug, ...meta.data, intro: render(meta.content), lessons };
+const aufbau = read(join(dir, 'aufbau.md'));
+
+// Live-Sessions (Kick-off, Abschluss)
+const live = subdirs(join(dir, 'live')).map((d) => {
+  const scope = strip(d);
+  const meta = read(join(dir, 'live', d, '_stufe.md'));
+  return { slug: scope, ...meta.data, intro: render(meta.content), lessons: lessons(join(dir, 'live', d), scope) };
+});
+
+// Module: Grundlagen (für alle Altersstufen gleich)
+const moduleDefs = subdirs(join(dir, 'module')).map((d, i) => {
+  const scope = strip(d);
+  const meta = read(join(dir, 'module', d, '_modul.md'));
+  return {
+    slug: scope,
+    number: String(i + 1),
+    ...meta.data,
+    intro: render(meta.content),
+    lessons: lessons(join(dir, 'module', d), scope, { part: 'grundlagen' }),
+  };
+});
+
+// Altersstufen: enthalten die vier Module, ergänzt um stufenspezifische Bausteine
+const stufen = subdirs(join(dir, 'stufen')).map((d) => {
+  const scope = strip(d);
+  const meta = read(join(dir, 'stufen', d, '_stufe.md'));
+  const own = lessons(join(dir, 'stufen', d), scope, { part: 'stufe' });
+  const modules = moduleDefs.map((m) => {
+    const base = m.lessons.filter((x) => x.type !== 'aufgabe');
+    const tasks = m.lessons.filter((x) => x.type === 'aufgabe');
+    const extra = own.filter((x) => x.modul === m.number);
+    return { slug: m.slug, lessons: [...base, ...extra, ...tasks] };
   });
+  const orphan = own.filter((x) => !moduleDefs.some((m) => m.number === x.modul));
+  if (orphan.length) throw new Error(`${d}: Lektionen ohne gültiges modul: ${orphan.map((x) => x.slug).join(', ')}`);
+  return { slug: scope, ...meta.data, intro: render(meta.content), modules };
+});
 
 const payload = {
   title: course.data.title,
   subtitle: course.data.subtitle,
   intro: render(course.content),
-  levels,
+  aufbau: { title: aufbau.data.title, html: render(aufbau.content) },
+  live,
+  modules: moduleDefs.map(({ lessons, ...m }) => m),
+  stufen,
   builtAt: new Date().toISOString(),
 };
 
 const key = loadContentKey();
 const encrypted = await aesEncrypt(key, new TextEncoder().encode(JSON.stringify(payload)));
 writeFileSync(out, JSON.stringify({ version: 1, ...encrypted }) + '\n');
-const n = levels.reduce((a, l) => a + l.lessons.length, 0);
-console.log(`✓ ${levels.length} Stufen, ${n} Lektionen verschlüsselt → ${out}`);
+console.log(`✓ ${live.length} Live-Sessions, ${moduleDefs.length} Module, ${stufen.length} Altersstufen verschlüsselt → ${out}`);
