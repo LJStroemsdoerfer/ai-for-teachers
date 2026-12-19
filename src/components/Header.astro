@@ -3,7 +3,7 @@ import { withBase } from '../lib/paths';
 
 const nav = [
   { href: withBase('/'), label: 'Startseite', exact: true },
-  { href: withBase('/lernplattform/'), label: 'Lernplattform', exact: false },
+  { href: withBase('/module/'), label: 'Deine Module', exact: false },
 ];
 const path = Astro.url.pathname;
 ---
@@ -15,7 +15,7 @@ const path = Astro.url.pathname;
       <span>AI <em>for</em> Parents</span>
       <span class="brand-tag">Lehrkräfte</span>
     </a>
-    <nav aria-label="Hauptnavigation">
+    <nav aria-label="Hauptnavigation" class="auth-only">
       <ul>
         {
           nav.map(({ href, label, exact }) => (
@@ -26,7 +26,17 @@ const path = Astro.url.pathname;
             </li>
           ))
         }
+        <li><button type="button" class="nav-logout" id="header-logout">Abmelden</button></li>
       </ul>
     </nav>
   </div>
 </header>
+
+<script>
+  import { logout } from '../lib/auth';
+  import { withBase } from '../lib/paths';
+  document.getElementById('header-logout')?.addEventListener('click', () => {
+    logout();
+    location.href = withBase('/');
+  });
+</script>

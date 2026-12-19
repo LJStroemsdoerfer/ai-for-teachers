@@ -1,0 +1,29 @@
+---
+// Login-Fenster: der Eingang. Ohne Anmeldung ist nur das hier sichtbar.
+import { withBase } from '../lib/paths';
+---
+
+<div class="login-wrap" id="login" hidden>
+  <form class="login-card" id="login-form" novalidate>
+    <img src={withBase('/favicon.svg')} alt="" width="64" height="64" />
+    <h1>Dein Zugang</h1>
+    <p class="login-sub">Melde dich mit den Zugangsdaten an, die du per E-Mail bekommen hast.</p>
+    <label>
+      <span>E-Mail-Adresse</span>
+      <input type="email" name="email" autocomplete="username" required />
+    </label>
+    <label>
+      <span>Passwort</span>
+      <input type="password" name="password" autocomplete="current-password" required />
+    </label>
+    <label class="check">
+      <input type="checkbox" name="remember" />
+      <span>Auf diesem Gerät angemeldet bleiben</span>
+    </label>
+    <p class="login-error" id="login-error" role="alert" hidden></p>
+    <button class="btn" type="submit" id="login-btn">Anmelden</button>
+    <p class="login-help">Noch keinen Zugang oder Passwort vergessen? Schreib uns, die E-Mail-Adresse steht im <a href={withBase('/impressum/')}>Impressum</a>.</p>
+  </form>
+</div>
+
+<p class="loading" id="loading">Lade …</p>

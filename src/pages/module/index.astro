@@ -1,0 +1,30 @@
+---
+import Base from '../../layouts/Base.astro';
+import LoginGate from '../../components/LoginGate.astro';
+---
+
+<Base title="Deine Module" description="Deine Module im Zertifikat „KI spielend lehren“.">
+  <section class="container platform">
+    <LoginGate />
+    <!-- Die eigentliche Plattform, wird nach dem Login gerendert -->
+    <div id="app" hidden></div>
+  </section>
+</Base>
+
+<script>
+  import { loadContent, logout } from '../../lib/auth';
+  import { initGate } from '../../lib/gate';
+  import { renderApp, type Course } from '../../lib/platform';
+
+  const app = document.getElementById('app')!;
+  const gate = initGate(async (session) => {
+    const course = await loadContent<Course>(session);
+    app.hidden = false;
+    renderApp(app, course, session, () => {
+      logout();
+      location.hash = '';
+      app.hidden = true;
+      gate.showLogin();
+    });
+  });
+</script>

@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
-import { CERT_SUBTITLE, CERT_TITLE, SCHOOLS_URL, withBase } from '../lib/paths';
+import LoginGate from '../components/LoginGate.astro';
+import { CERT_SUBTITLE, CERT_TITLE, withBase } from '../lib/paths';
 import { levels } from '../lib/levels';
 
 const steps = [
@@ -24,6 +25,11 @@ const benefits = [
 ---
 
 <Base>
+  <section class="container platform" id="gate">
+    <LoginGate />
+  </section>
+
+  <div class="gated" id="start" hidden>
   <section class="hero">
     <div class="container hero-inner">
       <div>
@@ -31,7 +37,7 @@ const benefits = [
         <h1>{CERT_TITLE}</h1>
         <p class="lead"><strong>{CERT_SUBTITLE}.</strong> Lerne, wie du Kindern und Jugendlichen spielerisch und altersgerecht zeigst, was KI ist, wie sie funktioniert und wie man klug mit ihr umgeht.</p>
         <div class="hero-actions">
-          <a class="btn" href={withBase('/lernplattform/')}>Zur Lernplattform →</a>
+          <a class="btn" href={withBase('/module/')}>Zu deinen Modulen →</a>
           <a class="btn btn-ghost" href="#aufbau">Aufbau ansehen</a>
         </div>
       </div>
@@ -126,20 +132,27 @@ const benefits = [
         <summary>Was ist mit den Videos mit KI-Avatar?</summary>
         <p>Teile der Erklärvideos entstehen mit einem KI-Avatar des Referenten. Sie sind immer sichtbar gekennzeichnet. Wie das funktioniert, ist selbst Thema in Modul 4. Begrüßungen und Live-Sessions sind echt.</p>
       </details>
-      <details>
-        <summary>Wie komme ich an einen Zugang?</summary>
-        <p>Meist bucht die Schule für ihr Kollegium, danach bekommt jede Lehrkraft ihre Zugangsdaten per E-Mail. Alle Infos für Schulen und die Anfrage findest du auf <a href={SCHOOLS_URL} rel="noopener">ai4parents.de</a>.</p>
-      </details>
     </div>
   </section>
 
   <section class="container section">
     <div class="cta-band">
       <div>
-        <h2>Schon dabei?</h2>
-        <p>Melde dich an und starte mit dem Kick-off. Noch keinen Zugang? <a class="on-dark" href={SCHOOLS_URL} rel="noopener">Angebot für eure Schule anfragen</a>.</p>
+        <h2>Bereit?</h2>
+        <p>Starte mit dem Kick-off und wähle dann deine Altersstufe.</p>
       </div>
-      <a class="btn" href={withBase('/lernplattform/')}>Zur Lernplattform →</a>
+      <a class="btn" href={withBase('/module/')}>Zu deinen Modulen →</a>
     </div>
   </section>
+  </div>
 </Base>
+
+<script>
+  import { initGate } from '../lib/gate';
+  const gate = document.getElementById('gate')!;
+  const start = document.getElementById('start')!;
+  initGate(() => {
+    gate.hidden = true;
+    start.hidden = false;
+  });
+</script>

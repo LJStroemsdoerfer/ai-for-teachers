@@ -641,6 +641,25 @@ h1 {
   opacity: 0.85;
 }
 
+/* ---------- Eingang: ohne Login nur das Login-Fenster ---------- */
+html:not(.logged-in) .auth-only,
+html:not(.logged-in) .gated {
+  display: none !important;
+}
+.nav-logout {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.nav-logout:hover {
+  background: var(--line);
+}
+
 /* ---------- Lernplattform: Login ---------- */
 .platform {
   padding-top: 2rem;
