@@ -1,5 +1,5 @@
 /**
- * Darstellung von „Deine Module“ nach dem Login.
+ * Darstellung der Lernplattform nach dem Login.
  * Hierarchie: Altersstufe → Module → Lektionen. Dazu Kick-off/Abschluss (live) und die Seite „Aufbau“.
  * Routen: #/, #/aufbau, #/live/<s>[/<l>], #/stufe/<s>[/<m>[/<l>]]
  */
@@ -150,7 +150,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
   function dashboard() {
     const done = doneStufen();
     return `
-      ${topbar('<span>Deine Module</span>')}
+      ${topbar('<span>Übersicht</span>')}
       <header class="platform-head">
         <p class="eyebrow">Dein Zertifikat</p>
         <h1>${esc(course.title)}</h1>
@@ -185,17 +185,17 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
 
   function aufbauView() {
     return `
-      ${topbar('<a href="#/">Deine Module</a><span>Aufbau</span>')}
+      ${topbar('<a href="#/">Übersicht</a><span>Aufbau</span>')}
       <article class="lesson">
         <header><p class="eyebrow">Orientierung</p><h1>${esc(course.aufbau.title)}</h1></header>
         <div class="prose">${course.aufbau.html}</div>
-        <nav class="lesson-nav"><a href="#/">← Zu deinen Modulen</a>${kickoff ? `<a href="#/live/${kickoff.slug}">Zum Kick-off →</a>` : ''}</nav>
+        <nav class="lesson-nav"><a href="#/">← Zur Übersicht</a>${kickoff ? `<a href="#/live/${kickoff.slug}">Zum Kick-off →</a>` : ''}</nav>
       </article>`;
   }
 
   function stufeView(s: Stufe) {
     return `
-      ${topbar(`<a href="#/">Deine Module</a><span>${esc(s.title)}</span>`)}
+      ${topbar(`<a href="#/">Übersicht</a><span>${esc(s.title)}</span>`)}
       <header class="platform-head">
         <p class="eyebrow">${esc(s.icon)} ${esc(s.grades)}</p>
         <h1>${esc(s.title)}</h1>
@@ -226,7 +226,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
   function modulView(s: Stufe, m: Stufe['modules'][number]) {
     const meta = modulMeta(m.slug);
     return `
-      ${topbar(`<a href="#/">Deine Module</a><a href="#/stufe/${s.slug}">${esc(s.title)}</a><span>Modul ${esc(meta.number)}</span>`)}
+      ${topbar(`<a href="#/">Übersicht</a><a href="#/stufe/${s.slug}">${esc(s.title)}</a><span>Modul ${esc(meta.number)}</span>`)}
       <header class="platform-head">
         <p class="eyebrow">${esc(s.icon)} ${esc(s.title)} · ${esc(meta.grades)}</p>
         <h1>${esc(meta.title)}</h1>
@@ -268,7 +268,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
 
   function liveView(l: Live) {
     return `
-      ${topbar(`<a href="#/">Deine Module</a><span>${esc(l.title)}</span>`)}
+      ${topbar(`<a href="#/">Übersicht</a><span>${esc(l.title)}</span>`)}
       <header class="platform-head">
         <p class="eyebrow">${esc(l.icon)} ${esc(l.grades)}</p>
         <h1>${esc(l.title)}</h1>
@@ -280,7 +280,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
   function certificateView() {
     const done = doneStufen();
     if (!done.length) {
-      return `${topbar('<a href="#/">Deine Module</a><span>Zertifikat</span>')}
+      return `${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
         <p class="lead">Noch nicht ganz: Schließe alle vier Module einer Altersstufe ab.</p>`;
     }
     const all = done.length === course.stufen.length;
@@ -288,7 +288,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
     const fmt = (d: Date) => d.toLocaleDateString('de-DE', { year: 'numeric', month: 'long', day: 'numeric' });
     const dates = Object.values(progress.done).map((d) => new Date(d).getTime()).sort((a, b) => a - b);
     return `
-      ${topbar('<a href="#/">Deine Module</a><span>Zertifikat</span>')}
+      ${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
       <p class="muted no-print">Das ist eine Vorschau. Das offizielle, unterschriebene Zertifikat erhältst du nach der Abschluss-Session.</p>
       <form class="cert-name no-print" data-action="name">
         <label><span>Name auf dem Zertifikat</span><input name="name" value="${esc(name)}" placeholder="Vor- und Nachname" /></label>
@@ -318,7 +318,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       const l = course.live.find((x) => x.slug === a);
       const x = l?.lessons.find((y) => y.slug === b);
       if (l && x)
-        html = lessonView(l.lessons, x, `<a href="#/">Deine Module</a><a href="#/live/${l.slug}">${esc(l.title)}</a>`, l.title, { href: '#/', label: 'Zu deinen Modulen' }, `#/live/${l.slug}`);
+        html = lessonView(l.lessons, x, `<a href="#/">Übersicht</a><a href="#/live/${l.slug}">${esc(l.title)}</a>`, l.title, { href: '#/', label: 'Zur Übersicht' }, `#/live/${l.slug}`);
       else if (l) html = liveView(l);
     } else if (kind === 'stufe') {
       const s = course.stufen.find((x) => x.slug === a);
@@ -329,7 +329,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         html = lessonView(
           m.lessons,
           x,
-          `<a href="#/">Deine Module</a><a href="#/stufe/${s.slug}">${esc(s.title)}</a><a href="#/stufe/${s.slug}/${m.slug}">Modul ${esc(meta.number)}</a>`,
+          `<a href="#/">Übersicht</a><a href="#/stufe/${s.slug}">${esc(s.title)}</a><a href="#/stufe/${s.slug}/${m.slug}">Modul ${esc(meta.number)}</a>`,
           `${s.title} · Modul ${meta.number}`,
           { href: `#/stufe/${s.slug}`, label: `Zu ${s.title}` },
           `#/stufe/${s.slug}/${m.slug}`,
