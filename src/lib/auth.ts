@@ -1,11 +1,13 @@
 /**
  * Login im Browser, ohne Server.
  *
- * Die Inhalte liegen verschlüsselt (AES-256-GCM) unter /data/content.enc.json. Für jede Lehrkraft
- * steht in /data/users.json der Inhalts-Schlüssel, verpackt mit einem aus ihrem Passwort
- * abgeleiteten Schlüssel (PBKDF2-SHA256). E-Mail-Adressen stehen dort nur als Hash.
+ * Die Inhalte liegen verschlüsselt (AES-256-GCM) je Bereich unter /data/<bereich>.enc.json. Für jeden Zugang
+ * steht in /data/users.json der Inhalts-Schlüssel, verpackt mit einem aus dem Passwort
+ * abgeleiteten Schlüssel (PBKDF2-SHA256). Der Schlüssel ist für Schule und Kita derselbe. E-Mail-Adressen stehen dort nur als Hash.
  * Format identisch zu scripts/lib/crypto.mjs.
  */
+import type { AreaId } from './areas';
+
 const EMAIL_PEPPER = 'ai-for-teachers/v1';
 const SESSION_KEY = 'aft.session';
 
@@ -82,8 +84,8 @@ export function logout() {
   localStorage.removeItem(SESSION_KEY);
 }
 
-export async function loadContent<T>(session: Session): Promise<T> {
-  const bundle = await fetchJson<{ iv: string; data: string }>('content.enc.json');
+export async function loadContent<T>(session: Session, bereich: AreaId): Promise<T> {
+  const bundle = await fetchJson<{ iv: string; data: string }>(`${bereich}.enc.json`);
   const plain = await aesDecrypt(unb64(session.key), bundle.iv, bundle.data);
   return JSON.parse(new TextDecoder().decode(plain)) as T;
 }

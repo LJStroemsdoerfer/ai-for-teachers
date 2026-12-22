@@ -1,16 +1,17 @@
-// Baut aus den Markdown-Inhalten (Ordner `inhalte/`, nicht im Repo) ein verschlüsseltes Paket
-// unter public/data/content.enc.json. Nur eingeloggte Lehrkräfte können es im Browser öffnen.
+// Baut aus den Markdown-Inhalten (Ordner `inhalte/`, nicht im Repo) je Bereich ein verschlüsseltes Paket:
+// public/data/schule.enc.json und public/data/kita.enc.json. Nur eingeloggte Teilnehmende können sie im Browser
+// öffnen. Beide nutzen denselben Schlüssel, jeder Zugang gilt also für beide Bereiche.
 //
 //   CONTENT_DIR=… CONTENT_KEY_FILE=… npm run content:encrypt
 //
 // Aufbau von inhalte/ (Hierarchie: Altersstufe → Module → Lektionen):
-//   kurs.md, aufbau.md                  Begrüßung und Seite „So ist das Zertifikat aufgebaut“
-//   live/<NN-name>/_stufe.md            Kick-off und Abschluss (Live-Sessions)
+//   bereiche/<schule|kita>/kurs.md      Titel und Begrüßung, aufbau.md = „So ist das Zertifikat aufgebaut“
+//   bereiche/<…>/live/<NN-name>/_stufe.md  Kick-off und Abschluss (Live-Sessions)
 //   module/<NN-modul>/_modul.md         Modul-Metadaten; Lektionen darin = Grundlagen für alle Stufen
 //   stufen/<NN-stufe>/_stufe.md         Altersstufe; Lektionen darin brauchen modul: "1".."4"
 //   stufen/<NN-stufe>/<NN-modul>/       Stufe mit eigenen Modulen (z. B. Vorschule): _modul.md und Lektionen
 //                                       wie unter module/. Die Grundlagen-Module gelten dort nicht.
-//                                       _stufe.md dazu: bereich: kita, stunden, zertifikat: { title, subtitle }
+//                                       _stufe.md dazu: bereich: kita (sonst Schule), stunden (Umfang auf dem Zertifikat)
 //   dateien/<datei>.pdf|.pptx           Downloads, werden mit verschlüsselt (klein halten)
 //   videoskripte/<nr>-<name>.md         Sprechtext je Video. `einheit:` im Kopf = Pfad der Lerneinheit in inhalte/.
 //                                       Zeilen mit > sind Einblendungen und erscheinen nicht auf der Plattform.
@@ -36,7 +37,8 @@ import { join, relative, resolve } from 'node:path';
 import { aesEncrypt, loadContentKey } from './lib/crypto.mjs';
 
 const dir = resolve(process.env.CONTENT_DIR || 'inhalte');
-const out = resolve('public/data/content.enc.json');
+const outDir = resolve('public/data');
+const BEREICHE = ['schule', 'kita'];
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -135,16 +137,6 @@ function lessons(d, scope, extra = {}) {
     });
 }
 
-const course = read(join(dir, 'kurs.md'));
-const aufbau = read(join(dir, 'aufbau.md'));
-
-// Live-Sessions (Kick-off, Abschluss)
-const live = subdirs(join(dir, 'live')).map((d) => {
-  const scope = strip(d);
-  const meta = read(join(dir, 'live', d, '_stufe.md'));
-  return { slug: scope, ...meta.data, intro: render(meta.content), lessons: lessons(join(dir, 'live', d), scope) };
-});
-
 // Module: Grundlagen (für alle Altersstufen gleich)
 const moduleDefs = subdirs(join(dir, 'module')).map((d, i) => {
   const scope = strip(d);
@@ -188,18 +180,33 @@ const stufen = subdirs(join(dir, 'stufen')).map((d) => {
   return { slug: scope, ...meta.data, intro: render(meta.content), modules };
 });
 
-const payload = {
-  title: course.data.title,
-  subtitle: course.data.subtitle,
-  intro: render(course.content),
-  aufbau: { title: aufbau.data.title, html: render(aufbau.content) },
-  live,
-  modules: moduleDefs.map(({ lessons, ...m }) => m),
-  stufen,
-  builtAt: new Date().toISOString(),
-};
-
 const key = loadContentKey();
-const encrypted = await aesEncrypt(key, new TextEncoder().encode(JSON.stringify(payload)));
-writeFileSync(out, JSON.stringify({ version: 1, ...encrypted }) + '\n');
-console.log(`✓ ${live.length} Live-Sessions, ${moduleDefs.length} Module, ${stufen.length} Altersstufen verschlüsselt → ${out}`);
+for (const bereich of BEREICHE) {
+  const root = join(dir, 'bereiche', bereich);
+  const course = read(join(root, 'kurs.md'));
+  const aufbau = read(join(root, 'aufbau.md'));
+  // Live-Sessions (Kick-off, Abschluss). Schule behält die bisherigen Fortschritts-Schlüssel („kickoff/…“).
+  const live = subdirs(join(root, 'live')).map((d) => {
+    const slug = strip(d);
+    const meta = read(join(root, 'live', d, '_stufe.md'));
+    const scope = bereich === 'schule' ? slug : `${bereich}/${slug}`;
+    return { slug, ...meta.data, intro: render(meta.content), lessons: lessons(join(root, 'live', d), scope) };
+  });
+  const eigeneStufen = stufen.filter((s) => (s.bereich ?? 'schule') === bereich);
+  if (!eigeneStufen.length) throw new Error(`Keine Altersstufe für den Bereich ${bereich}`);
+  const payload = {
+    bereich,
+    title: course.data.title,
+    subtitle: course.data.subtitle,
+    intro: render(course.content),
+    aufbau: { title: aufbau.data.title, html: render(aufbau.content) },
+    live,
+    modules: eigeneStufen.some((s) => s.modules.some((m) => !m.meta)) ? moduleDefs.map(({ lessons, ...m }) => m) : [],
+    stufen: eigeneStufen,
+    builtAt: new Date().toISOString(),
+  };
+  const out = join(outDir, `${bereich}.enc.json`);
+  const encrypted = await aesEncrypt(key, new TextEncoder().encode(JSON.stringify(payload)));
+  writeFileSync(out, JSON.stringify({ version: 1, ...encrypted }) + '\n');
+  console.log(`✓ ${bereich}: ${live.length} Live-Sessions, ${payload.stufen.length} Altersstufe(n) verschlüsselt → ${out}`);
+}

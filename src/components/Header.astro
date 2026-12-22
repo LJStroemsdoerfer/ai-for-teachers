@@ -1,32 +1,42 @@
 ---
+import { areaList, type Area } from '../lib/areas';
 import { withBase } from '../lib/paths';
 
-const nav = [
-  { href: withBase('/'), label: 'Startseite', exact: true },
-  { href: withBase('/module/'), label: 'Deine Module', exact: false },
-];
+interface Props {
+  /** Ohne Bereich (Wegweiser, Impressum, Datenschutz) führen die Reiter zu den beiden Bereichen */
+  area?: Area;
+}
+const { area } = Astro.props;
+const home = withBase(area?.path ?? '/');
+
+const nav = area
+  ? [
+      { href: home, label: 'Startseite' },
+      { href: withBase(`${area.path}module/`), label: 'Deine Module' },
+    ]
+  : areaList.map((a) => ({ href: withBase(a.path), label: a.name }));
 const path = Astro.url.pathname;
 ---
 
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href={withBase('/')}>
+    <a class="brand" href={home}>
       <img src={withBase('/favicon.svg')} alt="" width="36" height="36" />
       <span>AI <em>for</em> Parents</span>
-      <span class="brand-tag">Schule &amp; Kita</span>
+      <span class="brand-tag">{area?.name ?? 'Schule & Kita'}</span>
     </a>
     <nav aria-label="Hauptnavigation" class="auth-only">
       <ul>
         {
-          nav.map(({ href, label, exact }) => (
+          nav.map(({ href, label }) => (
             <li>
-              <a href={href} aria-current={(exact ? path === href : path.startsWith(href)) ? 'page' : undefined}>
+              <a href={href} aria-current={path === href ? 'page' : undefined}>
                 {label}
               </a>
             </li>
           ))
         }
-        <li><button type="button" class="nav-logout" id="header-logout">Abmelden</button></li>
+        <li><button type="button" class="nav-logout" id="header-logout" data-home={home}>Abmelden</button></li>
       </ul>
     </nav>
   </div>
@@ -34,9 +44,9 @@ const path = Astro.url.pathname;
 
 <script>
   import { logout } from '../lib/auth';
-  import { withBase } from '../lib/paths';
-  document.getElementById('header-logout')?.addEventListener('click', () => {
+  const button = document.getElementById('header-logout');
+  button?.addEventListener('click', () => {
     logout();
-    location.href = withBase('/');
+    location.href = button.dataset.home!;
   });
 </script>

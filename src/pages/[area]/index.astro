@@ -1,0 +1,9 @@
+---
+import StartPage from '../../components/StartPage.astro';
+import { areaPaths } from '../../lib/areas';
+
+export const getStaticPaths = areaPaths;
+const { area } = Astro.props;
+---
+
+<StartPage area={area} />

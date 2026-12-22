@@ -1,0 +1,135 @@
+---
+// Startseite eines Bereichs (/schule/ oder /kita/), sichtbar nach dem Login.
+import Base from '../layouts/Base.astro';
+import LoginGate from './LoginGate.astro';
+import type { Area } from '../lib/areas';
+import { withBase } from '../lib/paths';
+
+interface Props {
+  area: Area;
+}
+const { area } = Astro.props;
+const modules = withBase(`${area.path}module/`);
+---
+
+<Base area={area} description={area.description}>
+  <section class="container platform" id="gate">
+    <LoginGate />
+  </section>
+
+  <div class="gated" id="start" hidden>
+  <section class="hero">
+    <div class="container hero-inner">
+      <div>
+        <p class="eyebrow">{area.kicker}</p>
+        <h1>{area.title}</h1>
+        <p class="lead"><strong>{area.subtitle}.</strong> {area.lead}</p>
+        <div class="hero-actions">
+          <a class="btn" href={modules}>Zu deinen Modulen →</a>
+          <a class="btn btn-ghost" href="#aufbau">Aufbau ansehen</a>
+        </div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        {area.art.map((icon) => <span>{icon}</span>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="container section">
+    <h2>Was du bekommst</h2>
+    <div class="grid grid-3">
+      {
+        area.benefits.map((b) => (
+          <article class="card card-static">
+            <div class="card-icon" aria-hidden="true">{b.icon}</div>
+            <h3>{b.title}</h3>
+            <p>{b.text}</p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container section" id="aufbau">
+    <h2>{area.stepsTitle}</h2>
+    <p class="lead">{area.stepsLead}</p>
+    <ol class="timeline">
+      {
+        area.steps.map((st) => (
+          <li class={st.live ? 't-live' : ''}>
+            <span class="t-icon" aria-hidden="true">{st.icon}</span>
+            <div>
+              <p class="t-meta">{st.meta}</p>
+              <h3>{st.title}</h3>
+              <p>{st.text}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="container section" id="stufen">
+    <h2>{area.levelsTitle}</h2>
+    <p class="lead">{area.levelsLead}</p>
+    <div class="grid grid-4">
+      {
+        area.levels.map((l) => (
+          <article class="card card-static level-card">
+            <div class="card-icon" aria-hidden="true">{l.icon}</div>
+            <p class="eyebrow">{l.eyebrow}</p>
+            <h3>{l.title}</h3>
+            <p>{l.text}</p>
+            <ul class="chips">
+              {l.topics.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container section">
+    <h2>So funktioniert's</h2>
+    <ol class="steps">
+      {area.how.map(([title, text]) => <li><strong>{title}</strong> {text}</li>)}
+    </ol>
+  </section>
+
+  <section class="container section">
+    <h2>Häufige Fragen</h2>
+    <div class="faq">
+      {
+        area.faq.map(([q, a]) => (
+          <details>
+            <summary>{q}</summary>
+            <p>{a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="container section">
+    <div class="cta-band">
+      <div>
+        <h2>Bereit?</h2>
+        <p>{area.ready}</p>
+      </div>
+      <a class="btn" href={modules}>Zu deinen Modulen →</a>
+    </div>
+  </section>
+  </div>
+</Base>
+
+<script>
+  import { initGate } from '../lib/gate';
+  const gate = document.getElementById('gate')!;
+  const start = document.getElementById('start')!;
+  initGate(() => {
+    gate.hidden = true;
+    start.hidden = false;
+  });
+</script>
