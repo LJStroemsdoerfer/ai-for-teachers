@@ -2,6 +2,8 @@
 // Startseite eines Bereichs (/schule/ oder /kita/), sichtbar nach dem Login.
 import Base from '../layouts/Base.astro';
 import LoginGate from './LoginGate.astro';
+import Icon from './Icon.astro';
+import Illustration from './Illustration.astro';
 import type { Area } from '../lib/areas';
 import { withBase } from '../lib/paths';
 
@@ -29,8 +31,8 @@ const modules = withBase(`${area.path}module/`);
           <a class="btn btn-ghost" href="#aufbau">Aufbau ansehen</a>
         </div>
       </div>
-      <div class="hero-art" aria-hidden="true">
-        {area.art.map((icon) => <span>{icon}</span>)}
+      <div class="hero-art">
+        <Illustration name={area.art} />
       </div>
     </div>
   </section>
@@ -41,7 +43,7 @@ const modules = withBase(`${area.path}module/`);
       {
         area.benefits.map((b) => (
           <article class="card card-static">
-            <div class="card-icon" aria-hidden="true">{b.icon}</div>
+            <div class="card-icon" aria-hidden="true"><Icon name={b.icon} size={26} /></div>
             <h3>{b.title}</h3>
             <p>{b.text}</p>
           </article>
@@ -57,7 +59,7 @@ const modules = withBase(`${area.path}module/`);
       {
         area.steps.map((st) => (
           <li class={st.live ? 't-live' : ''}>
-            <span class="t-icon" aria-hidden="true">{st.icon}</span>
+            <span class="t-icon" aria-hidden="true"><Icon name={st.icon} size={26} /></span>
             <div>
               <p class="t-meta">{st.meta}</p>
               <h3>{st.title}</h3>
@@ -76,7 +78,7 @@ const modules = withBase(`${area.path}module/`);
       {
         area.levels.map((l) => (
           <article class="card card-static level-card">
-            <div class="card-icon" aria-hidden="true">{l.icon}</div>
+            <div class="card-icon" aria-hidden="true"><Icon name={l.icon} size={26} /></div>
             <p class="eyebrow">{l.eyebrow}</p>
             <h3>{l.title}</h3>
             <p>{l.text}</p>
