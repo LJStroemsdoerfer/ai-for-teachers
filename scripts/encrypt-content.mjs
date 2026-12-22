@@ -11,7 +11,9 @@
 //   stufen/<NN-stufe>/<NN-modul>/       Stufe mit eigenen Modulen (z. B. Vorschule): _modul.md und Lektionen
 //                                       wie unter module/. Die Grundlagen-Module gelten dort nicht.
 //                                       _stufe.md dazu: bereich: kita, stunden, zertifikat: { title, subtitle }
-//   dateien/<datei>.pdf                 Downloads, werden mit verschlüsselt (klein halten)
+//   dateien/<datei>.pdf|.pptx           Downloads, werden mit verschlüsselt (klein halten)
+//   videoskripte/<nr>-<name>.md         Sprechtext je Video. `einheit:` im Kopf = Pfad der Lerneinheit in inhalte/.
+//                                       Zeilen mit > sind Einblendungen und erscheinen nicht auf der Plattform.
 // Lektion mit type: aufgabe = Praxisaufgabe (steht im Modul immer am Ende).
 //
 // Lerneinheit (type: einheit): 5 Min. Video, Lesetext und Quiz, alle drei im selben 16:9-Rahmen.
@@ -24,13 +26,13 @@
 // Sonderzeilen in Lektionen:
 //   ::video Thema des Videos | 5 Min.        → Video-Platzhalter
 //   ::material Titel des Materials | PDF     → Platzhalter für einen Download
-//   ::download Titel | Info | datei.pdf      → echter Download aus dateien/
+//   ::download Titel | Info | datei.pdf      → echter Download aus dateien/ (.pdf oder .pptx)
 //   ::live Titel | Info                      → Termin-Box für Live-Sessions
 //   ::aufgabe Titel | Info                   → Abgabe-Box für Praxisaufgaben
 import matter from 'gray-matter';
 import { marked } from 'marked';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { aesEncrypt, loadContentKey } from './lib/crypto.mjs';
 
 const dir = resolve(process.env.CONTENT_DIR || 'inhalte');
@@ -38,11 +40,17 @@ const out = resolve('public/data/content.enc.json');
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+const DOWNLOAD_TYPES = {
+  pdf: 'application/pdf',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+};
+
 // Downloads stecken als data:-Link im verschlüsselten Paket, liegen also nie offen im Repo.
 function download(title, meta, file) {
-  if (!/^[\w-]+\.pdf$/.test(file || '')) throw new Error(`::download ${title}: PDF-Dateiname fehlt oder ist ungültig`);
+  const type = DOWNLOAD_TYPES[/^[\w-]+\.(pdf|pptx)$/.exec(file || '')?.[1]];
+  if (!type) throw new Error(`::download ${title}: Dateiname fehlt oder ist ungültig (.pdf oder .pptx)`);
   const data = readFileSync(join(dir, 'dateien', file)).toString('base64');
-  return `<a class="material-placeholder material-download" download="${file}" href="data:application/pdf;base64,${data}"><span aria-hidden="true">🖨️</span><div><strong>${esc(title)}</strong><small>${esc(meta)}</small></div></a>`;
+  return `<a class="material-placeholder material-download" download="${file}" href="data:${type};base64,${data}"><span aria-hidden="true">🖨️</span><div><strong>${esc(title)}</strong><small>${esc(meta)}</small></div></a>`;
 }
 
 function render(md) {
@@ -80,6 +88,22 @@ function quizOf(list = [], file) {
 
 const strip = (name) => name.replace(/^\d+-/, '').replace(/\.md$/, '');
 
+// Sprechtexte der Videos, Schlüssel = Pfad der Lerneinheit
+const scripts = new Map(
+  readdirSync(join(dir, 'videoskripte'))
+    .filter((f) => f.endsWith('.md') && f !== 'README.md')
+    .map((f) => {
+      const s = read(join(dir, 'videoskripte', f));
+      return [s.data.einheit, s.content.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('>'))];
+    }),
+);
+function scriptOf(file) {
+  const path = relative(dir, file).replaceAll('\\', '/');
+  const script = scripts.get(path);
+  if (!script) throw new Error(`Kein Videoskript für ${path}`);
+  return script;
+}
+
 function lessons(d, scope, extra = {}) {
   return readdirSync(d)
     .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
@@ -90,7 +114,7 @@ function lessons(d, scope, extra = {}) {
       const einheit = l.data.type === 'einheit';
       const unit = einheit
         ? {
-            video: { title: l.data.video?.title || l.data.title, duration: l.data.video?.duration || '5 Min.', topics: l.data.video?.topics || [] },
+            video: { title: l.data.video?.title || l.data.title, duration: l.data.video?.duration || '5 Min.', topics: l.data.video?.topics || [], script: scriptOf(join(d, f)) },
             pages: l.content.split(/^---\s*$/m).map((p) => p.trim()).filter(Boolean).map(render),
             quiz: quizOf(l.data.quiz, f),
           }
