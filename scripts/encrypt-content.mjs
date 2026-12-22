@@ -5,7 +5,8 @@
 //   CONTENT_DIR=… AREA_KEYS_FILE=… npm run content:encrypt
 //
 // Aufbau von inhalte/ (Hierarchie: Altersstufe → Module → Lektionen):
-//   bereiche/<schule|kita>/kurs.md      Titel und Begrüßung, aufbau.md = „So ist das Zertifikat aufgebaut“
+//   bereiche/<schule|kita>/kurs.md      Titel und Begrüßung, aufbau.md = „So ist das Zertifikat aufgebaut“,
+//                                       literatur.md = Literaturverzeichnis
 //   bereiche/<…>/live/<NN-name>/_stufe.md  Kick-off und Abschluss (Live-Sessions)
 //   module/<NN-modul>/_modul.md         Modul-Metadaten; Lektionen darin = Grundlagen für alle Stufen
 //   stufen/<NN-stufe>/_stufe.md         Altersstufe; Lektionen darin brauchen modul: "1".."4"
@@ -15,7 +16,7 @@
 //   dateien/<datei>.pdf|.pptx           Downloads, werden mit verschlüsselt (klein halten)
 //   videoskripte/<nr>-<name>.md         Sprechtext je Video. `einheit:` im Kopf = Pfad der Lerneinheit in inhalte/.
 //                                       Zeilen mit > sind Einblendungen und erscheinen nicht auf der Plattform.
-// Lektion mit type: aufgabe = Praxisaufgabe (steht im Modul immer am Ende).
+// Lektion mit type: aufgabe = Schritt des Praxisprojekts bzw. Seite im Spiele-Tagebuch (steht im Modul immer am Ende).
 //
 // Lerneinheit (type: einheit): 5 Min. Video, Lesetext und Quiz, alle drei im selben 16:9-Rahmen.
 //   video: { title, duration, topics: [Themen, die ins Video gehören] }
@@ -29,7 +30,7 @@
 //   ::material Titel des Materials | PDF     → Platzhalter für einen Download
 //   ::download Titel | Info | datei.pdf      → echter Download aus dateien/ (.pdf oder .pptx)
 //   ::live Titel | Info                      → Termin-Box für Live-Sessions
-//   ::aufgabe Titel | Info                   → Abgabe-Box für Praxisaufgaben
+//   ::aufgabe Titel | Info                   → Abgabe-Box, nur im letzten Schritt
 import matter from 'gray-matter';
 import { marked } from 'marked';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -184,6 +185,7 @@ for (const bereich of AREAS) {
   const root = join(dir, 'bereiche', bereich);
   const course = read(join(root, 'kurs.md'));
   const aufbau = read(join(root, 'aufbau.md'));
+  const literatur = read(join(root, 'literatur.md'));
   // Live-Sessions (Kick-off, Abschluss). Schule behält die bisherigen Fortschritts-Schlüssel („kickoff/…“).
   const live = subdirs(join(root, 'live')).map((d) => {
     const slug = strip(d);
@@ -199,6 +201,7 @@ for (const bereich of AREAS) {
     subtitle: course.data.subtitle,
     intro: render(course.content),
     aufbau: { title: aufbau.data.title, html: render(aufbau.content) },
+    literatur: { title: literatur.data.title, summary: literatur.data.summary, html: render(literatur.content) },
     live,
     modules: eigeneStufen.some((s) => s.modules.some((m) => !m.meta)) ? moduleDefs.map(({ lessons, ...m }) => m) : [],
     stufen: eigeneStufen,

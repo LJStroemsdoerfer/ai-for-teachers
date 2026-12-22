@@ -1,8 +1,8 @@
 /**
  * Darstellung der Lernplattform nach dem Login.
  * Es gibt sie zweimal, für Schule und Kita (course.bereich), jeweils mit eigenen Inhalten.
- * Hierarchie: Altersstufe → Module → Lektionen. Dazu Kick-off/Abschluss (live) und die Seite „Aufbau“.
- * Routen: #/, #/aufbau, #/live/<s>[/<l>], #/stufe/<s>[/<m>[/<l>]]
+ * Hierarchie: Altersstufe → Module → Lektionen. Dazu Kick-off/Abschluss (live) und die Seiten „Aufbau“ und „Literatur“.
+ * Routen: #/, #/aufbau, #/literatur, #/live/<s>[/<l>], #/stufe/<s>[/<m>[/<l>]]
  */
 import type { Session } from './auth';
 
@@ -54,6 +54,7 @@ export interface Course {
   subtitle: string;
   intro: string;
   aufbau: { title: string; html: string };
+  literatur: { title: string; summary: string; html: string };
   live: Live[];
   modules: Modul[];
   stufen: Stufe[];
@@ -82,6 +83,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
   const modulMeta = (m: Stufe['modules'][number]) => m.meta ?? course.modules.find((x) => x.slug === m.slug)!;
   // Kita: nur eine Altersstufe, deshalb stehen ihre Module direkt auf der Übersicht.
   const einzige = course.stufen.length === 1 ? course.stufen[0] : undefined;
+  const projekt = einzige ? 'Spiele-Tagebuch' : 'Praxisprojekt';
   const [kickoff, abschluss] = course.live;
 
   /* ---------- Fortschritt ---------- */
@@ -105,11 +107,12 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       <nav class="crumbs" aria-label="Brotkrumen">${crumbs}</nav>
       <div class="user">
         <a class="platform-link" href="#/aufbau">📖 Aufbau</a>
+        <a class="platform-link" href="#/literatur">📚 Literatur</a>
         <span title="Angemeldet">👤 ${esc(session.email)}</span>
         <button type="button" class="btn btn-ghost btn-small" data-action="logout">Abmelden</button>
       </div>
     </div>
-    <div class="draft-note">🚧 <strong>Pilotversion:</strong> Die Videos und der Upload für Praxisaufgaben folgen. Bis dahin findest du im Videorahmen die Themen und den Sprechtext. Lesetexte, Quiz und Materialien sind schon da.</div>`;
+    <div class="draft-note">🚧 <strong>Pilotversion:</strong> Die Videos und der Upload für dein ${projekt} folgen. Bis dahin findest du im Videorahmen die Themen und den Sprechtext. Lesetexte, Quiz und Materialien sind schon da.</div>`;
 
   const card = (opts: { href: string; icon: string; eyebrow: string; title: string; badge?: string; text: string; lessons: Lesson[]; cls?: string; unit?: string }) => `
     <article class="card level-card ${opts.cls ?? ''}">
@@ -142,7 +145,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
     </article>`;
 
   const chips = (x: Lesson) =>
-    `<ul class="chips">${x.type === 'aufgabe' ? '<li>📤 Praxisaufgabe</li>' : ''}${x.part === 'stufe' ? '<li class="chip-stufe">🎯 für deine Altersstufe</li>' : ''}${x.part === 'grundlagen' && x.type !== 'aufgabe' ? '<li>Grundlagen</li>' : ''}${x.duration ? `<li>⏱ ${esc(x.duration)}</li>` : ''}${x.type === 'einheit' ? `<li>🎬 Video</li><li>📖 Lesen</li><li>✅ Quiz · ${x.quiz?.length ?? 0} Fragen</li>` : x.videos.length ? `<li>🎬 ${x.videos.length} Video</li>` : ''}${isDone(x) ? `<li>${x.type === 'aufgabe' ? 'eingereicht' : x.type === 'einheit' ? 'Quiz bestanden' : 'erledigt'} ✓</li>` : ''}</ul>`;
+    `<ul class="chips">${x.type === 'aufgabe' ? `<li>📤 ${projekt}</li>` : ''}${x.part === 'stufe' ? '<li class="chip-stufe">🎯 für deine Altersstufe</li>' : ''}${x.part === 'grundlagen' && x.type !== 'aufgabe' ? '<li>Grundlagen</li>' : ''}${x.duration ? `<li>⏱ ${esc(x.duration)}</li>` : ''}${x.type === 'einheit' ? `<li>🎬 Video</li><li>📖 Lesen</li><li>✅ Quiz · ${x.quiz?.length ?? 0} Fragen</li>` : x.videos.length ? `<li>🎬 ${x.videos.length} Video</li>` : ''}${isDone(x) ? `<li>${x.type === 'einheit' ? 'Quiz bestanden' : 'erledigt'} ✓</li>` : ''}</ul>`;
 
   const lessonList = (ls: Lesson[], base: string) => `
     <ol class="lesson-list">
@@ -356,7 +359,8 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
               .filter((s) => countOf(allLessons(s)) > 0)
               .map((s) => `<li class="${stufeComplete(s) ? 'ok' : ''}">${esc(s.title)}: ${modulesDone(s)} von ${s.modules.length} Modulen</li>`)
               .join('') || `<li>${einzige ? 'Noch kein Modul begonnen' : 'Noch keine Altersstufe begonnen'}</li>`}
-            <li>Live-Session und Projektvorstellung: wird vom Referenten bestätigt</li>
+            <li>${einzige ? 'Spiele-Tagebuch vollständig' : 'Praxisprojekt bestanden (ab 6 von 8 Punkten)'}: wird vom Referenten bestätigt</li>
+            <li>Abschluss mit Vorstellung: wird vom Referenten bestätigt</li>
           </ul>
           ${done.length ? `<a class="btn" href="#/zertifikat">Zertifikat-Vorschau ansehen</a>` : `<p class="muted">Schließe alle vier Module${einzige ? '' : ' einer Altersstufe'} ab, um die Zertifikat-Vorschau zu sehen.</p>`}
         </div>
@@ -391,6 +395,16 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <header><p class="eyebrow">Orientierung</p><h1>${esc(course.aufbau.title)}</h1></header>
         <div class="prose">${course.aufbau.html}</div>
         <nav class="lesson-nav"><a href="#/">← Zur Übersicht</a>${kickoff ? `<a href="#/live/${kickoff.slug}">Zum Kick-off →</a>` : ''}</nav>
+      </article>`;
+  }
+
+  function literaturView() {
+    return `
+      ${topbar('<a href="#/">Übersicht</a><span>Literatur</span>')}
+      <article class="lesson">
+        <header><p class="eyebrow">Quellen</p><h1>${esc(course.literatur.title)}</h1><p class="lead">${esc(course.literatur.summary)}</p></header>
+        <div class="prose prose-literatur">${course.literatur.html}</div>
+        <nav class="lesson-nav"><a href="#/">← Zur Übersicht</a></nav>
       </article>`;
   }
 
@@ -438,9 +452,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <div class="lesson-actions">
           <button type="button" class="btn ${isDone(x) ? 'btn-ghost' : ''}" data-action="toggle" data-key="${esc(x.key)}">
             ${
-              x.type === 'aufgabe'
-                ? isDone(x) ? 'Doch noch nicht eingereicht' : 'Als eingereicht markieren ✓'
-                : isDone(x) ? 'Als nicht erledigt markieren' : 'Lektion abschließen ✓'
+              isDone(x) ? 'Als nicht erledigt markieren' : x.type === 'aufgabe' ? 'Als erledigt markieren ✓' : 'Lektion abschließen ✓'
             }
           </button>
         </div>`}
@@ -501,6 +513,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
     const [kind, a, b, c] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
     let html = '';
     if (kind === 'aufbau') html = aufbauView();
+    else if (kind === 'literatur') html = literaturView();
     else if (kind === 'zertifikat') html = certificateView();
     else if (kind === 'live') {
       const l = course.live.find((x) => x.slug === a);

@@ -888,6 +888,12 @@ html:not(.logged-in) .gated {
   padding: 0.6rem 0.8rem;
   border-bottom: 1px solid var(--line);
 }
+.prose-literatur {
+  overflow-wrap: anywhere;
+}
+.prose-literatur li {
+  margin-bottom: 0.6rem;
+}
 .lesson-actions {
   margin-top: 2rem;
 }
@@ -1482,5 +1488,13 @@ html:not(.logged-in) .gated {
   .unit-video {
     flex-direction: column;
     align-items: flex-start;
+  }
+  .user {
+    flex-wrap: wrap;
+  }
+  /* Breite Tabellen wischen, statt die ganze Seite zu verschieben */
+  .lesson .prose table {
+    display: block;
+    overflow-x: auto;
   }
 }
