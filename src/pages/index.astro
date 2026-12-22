@@ -5,13 +5,13 @@ import { CERT_SUBTITLE, CERT_TITLE, withBase } from '../lib/paths';
 import { levels } from '../lib/levels';
 
 const steps = [
-  { icon: '🚀', meta: 'Vor Ort oder remote · 90 Min.', title: 'Kick-off', text: 'Gemeinsamer Termin an eurer Schule oder per Videokonferenz: Kennenlernen, Ablauf, Erwartungen. Danach hast du einen klaren Plan.', live: true },
-  { icon: '🎯', meta: 'Deine Wahl', title: 'Altersstufe wählen', text: 'Klasse 1–4, 5–7, 8–10 oder Oberstufe. Darin bearbeitest du die vier Module, angepasst an deine Klassen.' },
+  { icon: '🚀', meta: 'Vor Ort oder remote · 90 Min.', title: 'Kick-off', text: 'Gemeinsamer Termin an eurer Schule oder Kita oder per Videokonferenz: Kennenlernen, Ablauf, Erwartungen. Danach hast du einen klaren Plan.', live: true },
+  { icon: '🎯', meta: 'Deine Wahl', title: 'Altersstufe wählen', text: 'Vorschule, Klasse 1–4, 5–7, 8–10 oder Oberstufe. Für die Schule bearbeitest du die folgenden vier Module, angepasst an deine Klassen. Die Vorschule hat vier eigene, kürzere Module.' },
   { icon: '💡', meta: 'Modul 1 · 3 Std.', title: 'Wie KI funktioniert', text: 'Daten, Muster, Wahrscheinlichkeit, warum KI Fehler macht und wie du das Kindern ohne Fachsprache erklärst.' },
   { icon: '🛠️', meta: 'Modul 2 · 3 Std.', title: 'KI unterrichten mit Projekten', text: 'Ein Bilderkennungsmodell selbst trainieren, Lernspiele und Bauanleitungen für deine Klasse anpassen.' },
   { icon: '✍️', meta: 'Modul 3 · 3 Std.', title: 'Mit KI unterrichten', text: 'Unterricht mit KI vorbereiten und differenzieren, Ergebnisse prüfen, Datenschutz und Urheberrecht.' },
   { icon: '🤝', meta: 'Modul 4 · 3 Std.', title: 'Haltung, Ethik und Eltern', text: 'Bias, Deepfakes, KI in Leistungsnachweisen und das Gespräch mit Eltern.' },
-  { icon: '🎉', meta: 'Live online · 60 Min.', title: 'Abschluss', text: 'Du stellst dein erprobtes Unterrichtsprojekt kurz vor und erhältst dein Zertifikat.', live: true },
+  { icon: '🎉', meta: 'Live online · 60 Min.', title: 'Abschluss', text: 'Du stellst dein erprobtes Unterrichtsprojekt oder Spiel kurz vor und erhältst dein Zertifikat.', live: true },
 ];
 
 const benefits = [
@@ -33,7 +33,7 @@ const benefits = [
   <section class="hero">
     <div class="container hero-inner">
       <div>
-        <p class="eyebrow">Zertifikat für Lehrerinnen und Lehrer</p>
+        <p class="eyebrow">Zertifikat für Schule und Kita</p>
         <h1>{CERT_TITLE}</h1>
         <p class="lead"><strong>{CERT_SUBTITLE}.</strong> Lerne, wie du Kindern und Jugendlichen spielerisch und altersgerecht zeigst, was KI ist, wie sie funktioniert und wie man klug mit ihr umgeht.</p>
         <div class="hero-actions">
@@ -63,7 +63,7 @@ const benefits = [
   </section>
 
   <section class="container section" id="aufbau">
-    <h2>Der Aufbau: 12 Stunden in 6 bis 8 Wochen</h2>
+    <h2>Der Aufbau für Schulen: 12 Stunden in 6 bis 8 Wochen</h2>
     <p class="lead">Du wählst deine Altersstufe und bearbeitest darin vier Module aus kurzen Lerneinheiten: 5 Minuten Video, Lesetext, Quiz. Größtenteils zeitunabhängig, eingerahmt von Kick-off und Abschluss.</p>
     <ol class="timeline">
       {
@@ -82,8 +82,8 @@ const benefits = [
   </section>
 
   <section class="container section" id="stufen">
-    <h2>Vier Altersstufen zur Wahl</h2>
-    <p class="lead">Die vier Module gibt es für jede Altersstufe, mit Unterrichtsbausteinen, die zum Alter deiner Klasse passen. Du wählst eine Stufe oder machst gleich alle vier für das Gesamtzertifikat.</p>
+    <h2>Fünf Altersstufen zur Wahl</h2>
+    <p class="lead">In den vier Schulstufen bearbeitest du dieselben vier Module, mit Unterrichtsbausteinen, die zum Alter deiner Klasse passen. Du wählst eine Stufe oder machst gleich alle vier für das Gesamtzertifikat. Die Vorschule hat eigene Module und ein eigenes Zertifikat.</p>
     <div class="grid grid-4">
       {
         levels.map((l) => (
@@ -106,8 +106,8 @@ const benefits = [
   <section class="container section">
     <h2>So funktioniert's</h2>
     <ol class="steps">
-      <li><strong>Zugang erhalten.</strong> Meist bucht deine Schule für das Kollegium, du bekommst deine Zugangsdaten per E-Mail.</li>
-      <li><strong>Altersstufe wählen.</strong> Klasse 1–4, 5–7, 8–10 oder Oberstufe, oder gleich alle vier.</li>
+      <li><strong>Zugang erhalten.</strong> Meist bucht deine Schule oder Kita für das ganze Team, du bekommst deine Zugangsdaten per E-Mail.</li>
+      <li><strong>Altersstufe wählen.</strong> Vorschule, Klasse 1–4, 5–7, 8–10 oder Oberstufe.</li>
       <li><strong>Module durcharbeiten.</strong> Vier Module aus kurzen Lerneinheiten (Video, Lesen, Quiz), angepasst an deine Stufe, je mit Praxisaufgabe und Feedback.</li>
       <li><strong>Zertifikat erhalten.</strong> Nach der Projektvorstellung im Abschluss. Für jedes Modul gibt es zusätzlich eine Teilnahmebescheinigung.</li>
     </ol>
@@ -118,15 +118,15 @@ const benefits = [
     <div class="faq">
       <details>
         <summary>Brauche ich Vorwissen oder Programmierkenntnisse?</summary>
-        <p>Nein. Modul 1 holt dich dort ab, wo du stehst. Alle Unterrichtsideen sind für Lehrerinnen und Lehrer aller Fächer gemacht.</p>
+        <p>Nein. Modul 1 holt dich dort ab, wo du stehst. Alle Unterrichtsideen sind für Lehrerinnen und Lehrer aller Fächer gemacht. Die Module zur Vorschule erklären KI noch einfacher und sind für Erzieherinnen und Erzieher gemacht.</p>
       </details>
       <details>
-        <summary>Brauchen meine Schülerinnen und Schüler Geräte oder Konten?</summary>
-        <p>In den unteren Stufen fast nie: Die meisten Ideen funktionieren unplugged oder als Demo über deinen Rechner. Ab Klasse 8 kommen Werkzeuge dazu, immer mit Blick auf Altersgrenzen und Datenschutz.</p>
+        <summary>Brauchen die Kinder und Jugendlichen Geräte oder Konten?</summary>
+        <p>In der Vorschule nie. In den unteren Stufen fast nie: Die meisten Ideen funktionieren unplugged oder als Demo über deinen Rechner. Ab Klasse 8 kommen Werkzeuge dazu, immer mit Blick auf Altersgrenzen und Datenschutz.</p>
       </details>
       <details>
         <summary>Wie viel Zeit muss ich einplanen?</summary>
-        <p>Die vier Module umfassen 12 Zeitstunden über 6 bis 8 Wochen: je Modul ca. 2 Stunden Lerneinheiten (Video, Lesen, Quiz) plus ca. 1 Stunde Praxisaufgabe. Dazu kommen der Kick-off (90 Minuten, vor Ort oder remote) und der Abschluss (60 Minuten online).</p>
+        <p>Für die Schule umfassen die vier Module 12 Zeitstunden über 6 bis 8 Wochen: je Modul ca. 2 Stunden Lerneinheiten (Video, Lesen, Quiz) plus ca. 1 Stunde Praxisaufgabe. Dazu kommen der Kick-off (90 Minuten, vor Ort oder remote) und der Abschluss (60 Minuten online). Die vier Module zur Vorschule dauern zusammen rund 3 Stunden.</p>
       </details>
       <details>
         <summary>Was ist mit den Videos mit KI-Avatar?</summary>

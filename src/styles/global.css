@@ -964,6 +964,23 @@ html:not(.logged-in) .gated {
   color: var(--ink-soft);
 }
 
+.material-download {
+  border-style: solid;
+  color: inherit;
+  text-decoration: none;
+}
+.material-download:hover,
+.material-download:focus-visible {
+  border-color: var(--teal);
+}
+.stufen-bereich {
+  margin-top: 1.6rem;
+}
+.certificate + .certificate {
+  margin-top: 2rem;
+  break-before: page;
+}
+
 /* Zertifikat */
 .cert-name {
   display: flex;

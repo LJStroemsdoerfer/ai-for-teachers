@@ -1,6 +1,14 @@
 /** Öffentliche Kurzbeschreibung der Stufen für die Startseite (die Inhalte selbst sind verschlüsselt). */
 export const levels = [
   {
+    icon: '🐾',
+    badge: 'KI-Spürnasen',
+    grades: 'Vorschule',
+    age: '4–6 Jahre',
+    text: '16 Spiele ganz ohne Bildschirm und ohne Lesen. Mit eigenen, kurzen Modulen für Erzieherinnen und Erzieher.',
+    topics: ['Karton-Robo', 'Die geheime Regel', 'Quatsch, Robo!', 'Wer hilft mir?'],
+  },
+  {
     icon: '🔍',
     badge: 'KI-Entdecker',
     grades: 'Klasse 1–4',

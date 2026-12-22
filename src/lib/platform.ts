@@ -4,7 +4,7 @@
  * Routen: #/, #/aufbau, #/live/<s>[/<l>], #/stufe/<s>[/<m>[/<l>]]
  */
 import type { Session } from './auth';
-import { CERT_TITLE } from './paths';
+import { CERT_SUBTITLE_SCHOOL, CERT_TITLE } from './paths';
 
 export interface Lesson {
   slug: string;
@@ -14,7 +14,7 @@ export interface Lesson {
   summary: string;
   modul: string;
   type: 'lektion' | 'aufgabe' | 'einheit';
-  part?: 'grundlagen' | 'stufe';
+  part?: 'grundlagen' | 'stufe' | 'eigen';
   videos: string[];
   html: string;
   /** nur bei type „einheit“: Video, Lesetext (Seiten) und Quiz im selben 16:9-Rahmen */
@@ -43,7 +43,12 @@ export interface Modul extends Meta {
   number: string;
 }
 export interface Stufe extends Meta {
-  modules: { slug: string; lessons: Lesson[] }[];
+  /** „kita“ = eigene Module für Kita-Fachkräfte, sonst Schule */
+  bereich?: 'kita';
+  stunden?: number;
+  zertifikat?: { title: string; subtitle: string };
+  /** meta nur bei eigenen Modulen der Stufe, sonst gelten die gemeinsamen Module */
+  modules: { slug: string; meta?: Modul; lessons: Lesson[] }[];
 }
 export interface Course {
   title: string;
@@ -75,7 +80,9 @@ function saveProgress(s: Session, p: Progress) {
 
 export function renderApp(root: HTMLElement, course: Course, session: Session, onLogout: () => void) {
   let progress = loadProgress(session);
-  const modulMeta = (slug: string) => course.modules.find((m) => m.slug === slug)!;
+  const modulMeta = (m: Stufe['modules'][number]) => m.meta ?? course.modules.find((x) => x.slug === m.slug)!;
+  const schulStufen = course.stufen.filter((s) => s.bereich !== 'kita');
+  const kitaStufen = course.stufen.filter((s) => s.bereich === 'kita');
   const [kickoff, abschluss] = course.live;
 
   /* ---------- Fortschritt ---------- */
@@ -129,7 +136,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <p class="card-badge">${esc(s.badge)}</p>
         <p>${esc(s.summary)}</p>
         <ol class="mini-modules">${s.modules
-          .map((m) => `<li class="${complete(m.lessons) ? 'ok' : ''}">${esc(modulMeta(m.slug).icon)} Modul ${esc(modulMeta(m.slug).number)}</li>`)
+          .map((m) => `<li class="${complete(m.lessons) ? 'ok' : ''}">${esc(modulMeta(m).icon)} Modul ${esc(modulMeta(m).number)}</li>`)
           .join('')}</ol>
         ${bar(allLessons(s), s.title)}
       </div>
@@ -326,8 +333,12 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       ${kickoff ? `<h2>1. Start</h2>${liveCard(kickoff)}` : ''}
 
       <h2>2. Wähle deine Altersstufe</h2>
+      ${kitaStufen.length ? `<h3 class="stufen-bereich">Für die Kita</h3>
+      <p class="muted">Eigene, kurze Module für Erzieherinnen und Erzieher, ohne technisches Vorwissen.</p>
+      <div class="grid">${kitaStufen.map(stufeCard).join('')}</div>
+      <h3 class="stufen-bereich">Für die Schule</h3>` : ''}
       <p class="muted">In jeder Altersstufe bearbeitest du die vier Module, angepasst an deine Klassen. Du kannst auch mehrere Stufen machen: Die Grundlagen zählen dann gleich mit.</p>
-      <div class="grid grid-2">${course.stufen.map(stufeCard).join('')}</div>
+      <div class="grid grid-2">${schulStufen.map(stufeCard).join('')}</div>
 
       ${abschluss ? `<h2>3. Abschluss</h2>${liveCard(abschluss)}` : ''}
 
@@ -371,7 +382,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       <div class="grid grid-2">
         ${s.modules
           .map((m) => {
-            const meta = modulMeta(m.slug);
+            const meta = modulMeta(m);
             const own = m.lessons.filter((x) => x.part === 'stufe').length;
             return card({
               href: `#/stufe/${s.slug}/${m.slug}`,
@@ -388,7 +399,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
   }
 
   function modulView(s: Stufe, m: Stufe['modules'][number]) {
-    const meta = modulMeta(m.slug);
+    const meta = modulMeta(m);
     return `
       ${topbar(`<a href="#/">Übersicht</a><a href="#/stufe/${s.slug}">${esc(s.title)}</a><span>Modul ${esc(meta.number)}</span>`)}
       <header class="platform-head">
@@ -447,10 +458,27 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       return `${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
         <p class="lead">Noch nicht ganz: Schließe alle vier Module einer Altersstufe ab.</p>`;
     }
-    const all = done.length === course.stufen.length;
     const name = progress.name || '';
     const fmt = (d: Date) => d.toLocaleDateString('de-DE', { year: 'numeric', month: 'long', day: 'numeric' });
-    const dates = Object.values(progress.done).map((d) => new Date(d).getTime()).sort((a, b) => a - b);
+    const certificate = (stufen: Stufe[], opts: { title: string; subtitle: string; stunden: number; all: boolean }) => {
+      const dates = stufen.flatMap(allLessons).map((x) => new Date(progress.done[x.key]).getTime()).sort((a, b) => a - b);
+      return `
+      <div class="certificate">
+        <p class="eyebrow">AI for Parents · ${opts.all ? 'Gesamtzertifikat' : 'Zertifikat'}</p>
+        <h1>${esc(opts.title)}</h1>
+        <p class="cert-sub">${esc(opts.subtitle)}</p>
+        <p class="cert-for">Hiermit wird bestätigt, dass</p>
+        <p class="cert-person">${esc(name || session.email)}</p>
+        <p>im Zeitraum ${esc(fmt(new Date(dates[0])))} bis ${esc(fmt(new Date(dates[dates.length - 1])))} die Fortbildungsreihe im Umfang von <strong>${opts.stunden} Zeitstunden</strong> für ${stufen.length === 1 ? 'die Altersstufe' : 'die Altersstufen'}</p>
+        <ul class="cert-levels">${stufen.map((s) => `<li>${esc(s.icon)} ${esc(s.title)} · ${esc(s.badge)}</li>`).join('')}</ul>
+        <p>mit den folgenden Modulen erfolgreich abgeschlossen hat:</p>
+        <ul class="cert-modules">${stufen[0].modules.map(modulMeta).map((m) => `<li><strong>${esc(m.title)}</strong><span>${esc(m.badge)}</span></li>`).join('')}</ul>
+        <div class="cert-sign"><span>Unterschrift Referent</span></div>
+      </div>`;
+    };
+    // Schule: ein gemeinsames Zertifikat für alle Stufen. Kita: ein eigenes je Stufe, weil Module und Umfang abweichen.
+    const schule = done.filter((s) => s.bereich !== 'kita');
+    const kita = done.filter((s) => s.bereich === 'kita');
     return `
       ${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
       <p class="muted no-print">Das ist eine Vorschau. Das offizielle, unterschriebene Zertifikat erhältst du nach der Abschluss-Session.</p>
@@ -459,18 +487,8 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <button class="btn btn-ghost btn-small" type="submit">Übernehmen</button>
         <button class="btn btn-small" type="button" data-action="print">Drucken / als PDF speichern</button>
       </form>
-      <div class="certificate">
-        <p class="eyebrow">AI for Parents · ${all ? 'Gesamtzertifikat' : 'Zertifikat'}</p>
-        <h1>${esc(CERT_TITLE)}</h1>
-        <p class="cert-sub">${esc(course.subtitle)}</p>
-        <p class="cert-for">Hiermit wird bestätigt, dass</p>
-        <p class="cert-person">${esc(name || session.email)}</p>
-        <p>im Zeitraum ${esc(fmt(new Date(dates[0] ?? Date.now())))} bis ${esc(fmt(new Date()))} die Fortbildungsreihe im Umfang von <strong>12 Zeitstunden</strong> für ${done.length === 1 ? 'die Altersstufe' : 'die Altersstufen'}</p>
-        <ul class="cert-levels">${done.map((s) => `<li>${esc(s.icon)} ${esc(s.title)} · ${esc(s.badge)}</li>`).join('')}</ul>
-        <p>mit den folgenden Modulen erfolgreich abgeschlossen hat:</p>
-        <ul class="cert-modules">${course.modules.map((m) => `<li><strong>${esc(m.title)}</strong><span>${esc(m.badge)}</span></li>`).join('')}</ul>
-        <div class="cert-sign"><span>Unterschrift Referent</span></div>
-      </div>`;
+      ${schule.length ? certificate(schule, { title: CERT_TITLE, subtitle: CERT_SUBTITLE_SCHOOL, stunden: 12, all: schule.length === schulStufen.length }) : ''}
+      ${kita.map((s) => certificate([s], { title: s.zertifikat?.title ?? CERT_TITLE, subtitle: s.zertifikat?.subtitle ?? '', stunden: s.stunden ?? 0, all: false })).join('')}`;
   }
 
   function route() {
@@ -489,7 +507,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       const m = s?.modules.find((x) => x.slug === b);
       const x = m?.lessons.find((y) => y.slug === c);
       if (s && m && x) {
-        const meta = modulMeta(m.slug);
+        const meta = modulMeta(m);
         html = lessonView(
           m.lessons,
           x,

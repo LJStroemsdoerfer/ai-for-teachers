@@ -11,7 +11,7 @@ interface Props {
 
 const { title, description } = Astro.props;
 const fullTitle = title ? `${title} · ${SITE_TITLE}` : `${SITE_TITLE} · ${CERT_TITLE}`;
-const desc = description ?? 'Das Zertifikat für Lehrkräfte: Kindern spielerisch und altersgerecht den Umgang mit KI beibringen.';
+const desc = description ?? 'Das Zertifikat für Lehrkräfte und Kita-Fachkräfte: Kindern spielerisch und altersgerecht den Umgang mit KI beibringen.';
 const canonical = new URL(Astro.url.pathname, Astro.site);
 ---
 
