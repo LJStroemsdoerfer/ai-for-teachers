@@ -16,6 +16,7 @@
     "key:new": "node scripts/new-key.mjs"
   },
   "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
     "astro": "^7.5.2"
   },
   "devDependencies": {

@@ -1,0 +1,11 @@
+---
+/** Illustrationen für den Kopfbereich, SVG-Dateien in src/assets/illustrationen/. */
+const files = import.meta.glob<string>('../assets/illustrationen/*.svg', { query: '?raw', import: 'default', eager: true });
+
+interface Props {
+  name: 'schulhaus' | 'karton-robo';
+}
+const { name } = Astro.props;
+---
+
+<div class="illustration" aria-hidden="true" set:html={files[`../assets/illustrationen/${name}.svg`]} />

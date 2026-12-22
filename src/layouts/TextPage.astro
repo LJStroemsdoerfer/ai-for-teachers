@@ -8,9 +8,11 @@ const { title, intro } = Astro.props;
 ---
 
 <Base title={title} description={intro}>
-  <section class="page-intro container">
-    <h1>{title}</h1>
-    {intro && <p class="lead">{intro}</p>}
+  <section class="page-intro">
+    <div class="container">
+      <h1>{title}</h1>
+      {intro && <p class="lead">{intro}</p>}
+    </div>
   </section>
   <section class="container prose-wrap">
     <div class="prose">

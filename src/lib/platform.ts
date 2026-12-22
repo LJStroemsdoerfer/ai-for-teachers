@@ -4,7 +4,10 @@
  * Hierarchie: Altersstufe → Module → Lektionen. Dazu Kick-off/Abschluss (live) und die Seiten „Aufbau“ und „Literatur“.
  * Routen: #/, #/aufbau, #/literatur, #/live/<s>[/<l>], #/stufe/<s>[/<m>[/<l>]]
  */
+import karton from '../assets/illustrationen/karton-robo.svg?raw';
+import schulhaus from '../assets/illustrationen/schulhaus.svg?raw';
 import type { Session } from './auth';
+import { icon, type IconName } from './icons';
 
 export interface Lesson {
   slug: string;
@@ -63,6 +66,33 @@ export interface Course {
 const esc = (s: string) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** In den Kursinhalten stehen Emojis als Symbol. Bekannte werden als Liniensymbol gezeigt, andere bleiben. */
+const emojiIcons: Record<string, IconName> = {
+  '🐾': 'paw-print',
+  '💛': 'heart',
+  '🔎': 'search',
+  '🔍': 'search',
+  '🤖': 'bot',
+  '🧩': 'puzzle',
+  '✍️': 'pencil',
+  '🎉': 'party-popper',
+  '🎓': 'graduation-cap',
+  '💡': 'lightbulb',
+  '🚀': 'rocket',
+  '🛠️': 'hammer',
+  '🤝': 'handshake',
+  '🧪': 'flask-conical',
+  '🖨️': 'printer',
+  '📄': 'file-text',
+  '📅': 'calendar',
+  '📤': 'upload',
+  '▶': 'play',
+  '🎬': 'play',
+  '📖': 'book-open',
+  '✅': 'circle-check',
+};
+const symbol = (emoji: string, size?: number) => (emojiIcons[emoji] ? icon(emojiIcons[emoji], size) : esc(emoji));
+
 /* ---------- Fortschritt (lokal im Browser) ---------- */
 type Progress = { done: Record<string, string>; quiz?: Record<string, { score: number; total: number }>; name?: string };
 const progressKey = (s: Session) => `aft.progress.${s.id}`;
@@ -102,21 +132,25 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
   };
 
   /* ---------- Bausteine ---------- */
-  const topbar = (crumbs: string) => `
+  /** Kopfbereich jeder Seite: Leiste, Pilothinweis, Titel und optional die Illustration des Bereichs. */
+  const head = (crumbs: string, title = '', illustration = false) => `
+    <div class="band platform-band">
     <div class="platform-bar">
       <nav class="crumbs" aria-label="Brotkrumen">${crumbs}</nav>
       <div class="user">
-        <a class="platform-link" href="#/aufbau">📖 Aufbau</a>
-        <a class="platform-link" href="#/literatur">📚 Literatur</a>
-        <span title="Angemeldet">👤 ${esc(session.email)}</span>
+        <a class="platform-link" href="#/aufbau">${icon('book-open', 19)} Aufbau</a>
+        <a class="platform-link" href="#/literatur">${icon('library', 19)} Literatur</a>
+        <span title="Angemeldet">${icon('user', 19)} ${esc(session.email)}</span>
         <button type="button" class="btn btn-ghost btn-small" data-action="logout">Abmelden</button>
       </div>
     </div>
-    <div class="draft-note">🚧 <strong>Pilotversion:</strong> Die Videos und der Upload für dein ${projekt} folgen. Bis dahin findest du im Videorahmen die Themen und den Sprechtext. Lesetexte, Quiz und Materialien sind schon da.</div>`;
+    <div class="draft-note">${icon('construction', 20)} <strong>Pilotversion:</strong> Die Videos und der Upload für dein ${projekt} folgen. Bis dahin findest du im Videorahmen die Themen und den Sprechtext. Lesetexte, Quiz und Materialien sind schon da.</div>
+    ${illustration ? `<div class="head-inner">${title}<div class="illustration" aria-hidden="true">${course.bereich === 'kita' ? karton : schulhaus}</div></div>` : title}
+    </div>`;
 
   const card = (opts: { href: string; icon: string; eyebrow: string; title: string; badge?: string; text: string; lessons: Lesson[]; cls?: string; unit?: string }) => `
     <article class="card level-card ${opts.cls ?? ''}">
-      <div class="card-icon" aria-hidden="true">${esc(opts.icon)}</div>
+      <div class="card-icon" aria-hidden="true">${symbol(opts.icon, 26)}</div>
       <div>
         <p class="eyebrow">${esc(opts.eyebrow)}</p>
         <h3><a href="${opts.href}">${esc(opts.title)}</a></h3>
@@ -131,21 +165,21 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
 
   const stufeCard = (s: Stufe) => `
     <article class="card level-card">
-      <div class="card-icon" aria-hidden="true">${esc(s.icon)}</div>
+      <div class="card-icon" aria-hidden="true">${symbol(s.icon, 26)}</div>
       <div>
         <p class="eyebrow">${esc(s.grades)}</p>
         <h3><a href="#/stufe/${esc(s.slug)}">${esc(s.title)}</a></h3>
         <p class="card-badge">${esc(s.badge)}</p>
         <p>${esc(s.summary)}</p>
         <ol class="mini-modules">${s.modules
-          .map((m) => `<li class="${complete(m.lessons) ? 'ok' : ''}">${esc(modulMeta(m).icon)} Modul ${esc(modulMeta(m).number)}</li>`)
+          .map((m) => `<li class="${complete(m.lessons) ? 'ok' : ''}">${symbol(modulMeta(m).icon, 15)} Modul ${esc(modulMeta(m).number)}</li>`)
           .join('')}</ol>
         ${bar(allLessons(s), s.title)}
       </div>
     </article>`;
 
   const chips = (x: Lesson) =>
-    `<ul class="chips">${x.type === 'aufgabe' ? `<li>📤 ${projekt}</li>` : ''}${x.part === 'stufe' ? '<li class="chip-stufe">🎯 für deine Altersstufe</li>' : ''}${x.part === 'grundlagen' && x.type !== 'aufgabe' ? '<li>Grundlagen</li>' : ''}${x.duration ? `<li>⏱ ${esc(x.duration)}</li>` : ''}${x.type === 'einheit' ? `<li>🎬 Video</li><li>📖 Lesen</li><li>✅ Quiz · ${x.quiz?.length ?? 0} Fragen</li>` : x.videos.length ? `<li>🎬 ${x.videos.length} Video</li>` : ''}${isDone(x) ? `<li>${x.type === 'einheit' ? 'Quiz bestanden' : 'erledigt'} ✓</li>` : ''}</ul>`;
+    `<ul class="chips">${x.type === 'aufgabe' ? `<li>${icon('upload', 17)} ${projekt}</li>` : ''}${x.part === 'stufe' ? `<li class="chip-stufe">${icon('target', 17)} für deine Altersstufe</li>` : ''}${x.part === 'grundlagen' && x.type !== 'aufgabe' ? '<li>Grundlagen</li>' : ''}${x.duration ? `<li>${icon('clock', 17)} ${esc(x.duration)}</li>` : ''}${x.type === 'einheit' ? `<li>${icon('play', 17)} Video</li><li>${icon('book-open', 17)} Lesen</li><li>${icon('circle-check', 17)} Quiz · ${x.quiz?.length ?? 0} Fragen</li>` : x.videos.length ? `<li>${icon('play', 17)} ${x.videos.length} Video</li>` : ''}${isDone(x) ? `<li>${x.type === 'einheit' ? 'Quiz bestanden' : 'erledigt'} ✓</li>` : ''}</ul>`;
 
   const lessonList = (ls: Lesson[], base: string) => `
     <ol class="lesson-list">
@@ -198,15 +232,15 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
     const st = unitState(x);
     const pages = x.pages ?? [];
     const quiz = x.quiz ?? [];
-    const steps: [Step, string, string][] = [
-      ['video', '🎬', 'Video'],
-      ['lesen', '📖', 'Lesen'],
-      ['quiz', '✅', 'Quiz'],
+    const steps: [Step, IconName, string][] = [
+      ['video', 'play', 'Video'],
+      ['lesen', 'book-open', 'Lesen'],
+      ['quiz', 'circle-check', 'Quiz'],
     ];
     const tabs = `<div class="unit-steps" role="tablist" aria-label="Schritte der Einheit">${steps
       .map(
-        ([id, icon, label], i) =>
-          `<button type="button" role="tab" aria-selected="${st.step === id}" class="${st.step === id ? 'is-active' : ''}" data-action="unit-step" data-step="${id}"><span>${i + 1}</span>${icon} ${label}</button>`,
+        ([id, name, label], i) =>
+          `<button type="button" role="tab" aria-selected="${st.step === id}" class="${st.step === id ? 'is-active' : ''}" data-action="unit-step" data-step="${id}"><span>${i + 1}</span>${icon(name, 18)} ${label}</button>`,
       )
       .join('')}</div>`;
 
@@ -215,7 +249,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
     if (st.step === 'video') {
       const v = x.video!;
       body = `<div class="unit-video">
-          <div class="unit-video-play" aria-hidden="true">▶</div>
+          <div class="unit-video-play">${icon('play', 34)}</div>
           <div>
             <p class="unit-kicker">Video folgt · ${esc(v.duration)}</p>
             <h2>${esc(v.title)}</h2>
@@ -241,7 +275,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       const need = passMark(quiz.length);
       const passed = st.correct >= need;
       body = `<div class="unit-result ${passed ? 'is-passed' : ''}">
-          <div class="unit-result-icon" aria-hidden="true">${passed ? '🎉' : '🔁'}</div>
+          <div class="unit-result-icon">${icon(passed ? 'party-popper' : 'rotate-ccw', 56)}</div>
           <h2>${passed ? 'Bestanden!' : 'Fast geschafft'}</h2>
           <p class="unit-score">${st.correct} von ${quiz.length} richtig</p>
           <p>${passed ? 'Die Einheit ist abgeschlossen und zählt für dein Modul.' : `Zum Bestehen brauchst du ${need} richtige Antworten. Schau dir den Lesetext noch einmal an und versuch es erneut.`}</p>
@@ -327,14 +361,13 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
   function dashboard() {
     const done = doneStufen();
     return `
-      ${topbar('<span>Übersicht</span>')}
-      <header class="platform-head">
+      ${head('<span>Übersicht</span>', `<header class="platform-head">
         <p class="eyebrow">Dein Zertifikat</p>
         <h1>${esc(course.title)}</h1>
         <p class="lead">${esc(course.subtitle)}</p>
         <div class="prose">${course.intro}</div>
-        <a class="btn btn-ghost" href="#/aufbau">📖 So ist das Zertifikat aufgebaut</a>
-      </header>
+        <a class="btn btn-ghost" href="#/aufbau">${icon('book-open', 19)} So ist das Zertifikat aufgebaut</a>
+      </header>`, true)}
 
       ${kickoff ? `<h2>1. Start</h2>${liveCard(kickoff)}` : ''}
 
@@ -351,7 +384,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       ${abschluss ? `<h2>3. Abschluss</h2>${liveCard(abschluss)}` : ''}
 
       <section class="cert-status card card-static">
-        <div class="card-icon" aria-hidden="true">🏅</div>
+        <div class="card-icon">${icon('award', 26)}</div>
         <div>
           <h2>Stand deines Zertifikats</h2>
           <ul class="cert-checks">
@@ -390,9 +423,8 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
 
   function aufbauView() {
     return `
-      ${topbar('<a href="#/">Übersicht</a><span>Aufbau</span>')}
+      ${head('<a href="#/">Übersicht</a><span>Aufbau</span>', `<header class="platform-head"><p class="eyebrow">Orientierung</p><h1>${esc(course.aufbau.title)}</h1></header>`)}
       <article class="lesson">
-        <header><p class="eyebrow">Orientierung</p><h1>${esc(course.aufbau.title)}</h1></header>
         <div class="prose">${course.aufbau.html}</div>
         <nav class="lesson-nav"><a href="#/">← Zur Übersicht</a>${kickoff ? `<a href="#/live/${kickoff.slug}">Zum Kick-off →</a>` : ''}</nav>
       </article>`;
@@ -400,9 +432,8 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
 
   function literaturView() {
     return `
-      ${topbar('<a href="#/">Übersicht</a><span>Literatur</span>')}
+      ${head('<a href="#/">Übersicht</a><span>Literatur</span>', `<header class="platform-head"><p class="eyebrow">Quellen</p><h1>${esc(course.literatur.title)}</h1><p class="lead">${esc(course.literatur.summary)}</p></header>`)}
       <article class="lesson">
-        <header><p class="eyebrow">Quellen</p><h1>${esc(course.literatur.title)}</h1><p class="lead">${esc(course.literatur.summary)}</p></header>
         <div class="prose prose-literatur">${course.literatur.html}</div>
         <nav class="lesson-nav"><a href="#/">← Zur Übersicht</a></nav>
       </article>`;
@@ -410,14 +441,13 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
 
   function stufeView(s: Stufe) {
     return `
-      ${topbar(`<a href="#/">Übersicht</a><span>${esc(s.title)}</span>`)}
-      <header class="platform-head">
-        <p class="eyebrow">${esc(s.icon)} ${esc(s.grades)}</p>
+      ${head(`<a href="#/">Übersicht</a><span>${esc(s.title)}</span>`, `<header class="platform-head">
+        <p class="eyebrow">${symbol(s.icon, 18)} ${esc(s.grades)}</p>
         <h1>${esc(s.title)}</h1>
         <p class="card-badge">${esc(s.badge)}</p>
         <div class="prose">${s.intro}</div>
         ${bar(allLessons(s), s.title)}
-      </header>
+      </header>`, true)}
       <h2>Deine vier Module</h2>
       ${modulGrid(s)}`;
   }
@@ -425,14 +455,13 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
   function modulView(s: Stufe, m: Stufe['modules'][number]) {
     const meta = modulMeta(m);
     return `
-      ${topbar(`<a href="#/">Übersicht</a>${stufeCrumb(s)}<span>Modul ${esc(meta.number)}</span>`)}
-      <header class="platform-head">
-        <p class="eyebrow">${esc(s.icon)} ${esc(s.title)} · ${esc(meta.grades)}</p>
+      ${head(`<a href="#/">Übersicht</a>${stufeCrumb(s)}<span>Modul ${esc(meta.number)}</span>`, `<header class="platform-head">
+        <p class="eyebrow">${symbol(s.icon, 18)} ${esc(s.title)} · ${esc(meta.grades)}</p>
         <h1>${esc(meta.title)}</h1>
         <p class="card-badge">${esc(meta.badge)}</p>
         <div class="prose">${meta.intro}</div>
         ${bar(m.lessons, meta.title)}
-      </header>
+      </header>`, true)}
       ${lessonList(m.lessons, `#/stufe/${s.slug}/${m.slug}`)}`;
   }
 
@@ -441,13 +470,12 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
     const prev = ls[i - 1];
     const next = ls[i + 1];
     return `
-      ${topbar(`${crumbs}<span>Einheit ${i + 1}</span>`)}
-      <article class="lesson ${x.type === 'einheit' ? 'lesson-unit' : ''}">
-        <header>
+      ${head(`${crumbs}<span>Einheit ${i + 1}</span>`, `<header class="platform-head">
           <p class="eyebrow">${esc(eyebrow)} · Einheit ${i + 1} von ${ls.length}</p>
           <h1>${esc(x.title)}</h1>
           ${chips(x)}
-        </header>
+        </header>`)}
+      <article class="lesson ${x.type === 'einheit' ? 'lesson-unit' : ''}">
         ${x.type === 'einheit' ? unitPlayer(x, next ? `${base}/${esc(next.slug)}` : back.href, next ? 'Zur nächsten Einheit' : back.label) : `<div class="prose">${x.html}</div>
         <div class="lesson-actions">
           <button type="button" class="btn ${isDone(x) ? 'btn-ghost' : ''}" data-action="toggle" data-key="${esc(x.key)}">
@@ -465,19 +493,18 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
 
   function liveView(l: Live) {
     return `
-      ${topbar(`<a href="#/">Übersicht</a><span>${esc(l.title)}</span>`)}
-      <header class="platform-head">
-        <p class="eyebrow">${esc(l.icon)} ${esc(l.grades)}</p>
+      ${head(`<a href="#/">Übersicht</a><span>${esc(l.title)}</span>`, `<header class="platform-head">
+        <p class="eyebrow">${symbol(l.icon, 18)} ${esc(l.grades)}</p>
         <h1>${esc(l.title)}</h1>
         <div class="prose">${l.intro}</div>
-      </header>
+      </header>`, true)}
       ${lessonList(l.lessons, `#/live/${l.slug}`)}`;
   }
 
   function certificateView() {
     const done = doneStufen();
     if (!done.length) {
-      return `${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
+      return `${head('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
         <p class="lead">Noch nicht ganz: Schließe alle vier Module${einzige ? '' : ' einer Altersstufe'} ab.</p>`;
     }
     const name = progress.name || '';
@@ -492,14 +519,14 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <p class="cert-for">Hiermit wird bestätigt, dass</p>
         <p class="cert-person">${esc(name || session.email)}</p>
         <p>im Zeitraum ${esc(fmt(new Date(dates[0])))} bis ${esc(fmt(new Date(dates[dates.length - 1])))} die Fortbildungsreihe im Umfang von <strong>${opts.stunden} Zeitstunden</strong> für ${stufen.length === 1 ? 'die Altersstufe' : 'die Altersstufen'}</p>
-        <ul class="cert-levels">${stufen.map((s) => `<li>${esc(s.icon)} ${esc(s.title)} · ${esc(s.badge)}</li>`).join('')}</ul>
+        <ul class="cert-levels">${stufen.map((s) => `<li>${symbol(s.icon, 20)} ${esc(s.title)} · ${esc(s.badge)}</li>`).join('')}</ul>
         <p>mit den folgenden Modulen erfolgreich abgeschlossen hat:</p>
         <ul class="cert-modules">${stufen[0].modules.map(modulMeta).map((m) => `<li><strong>${esc(m.title)}</strong><span>${esc(m.badge)}</span></li>`).join('')}</ul>
         <div class="cert-sign"><span>Unterschrift Referent</span></div>
       </div>`;
     };
     return `
-      ${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
+      ${head('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
       <p class="muted no-print">Das ist eine Vorschau. Das offizielle, unterschriebene Zertifikat erhältst du nach der Abschluss-Session.</p>
       <form class="cert-name no-print" data-action="name">
         <label><span>Name auf dem Zertifikat</span><input name="name" value="${esc(name)}" placeholder="Vor- und Nachname" /></label>
@@ -539,6 +566,17 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
       else if (s) html = stufeView(s);
     }
     root.innerHTML = html || dashboard();
+    root.querySelectorAll('.material-placeholder > span, .video-frame > span').forEach((el) => {
+      el.innerHTML = symbol(el.textContent ?? '', 26);
+    });
+    // Tabellen im Kurstext: Emoji am Anfang einer Zelle wie überall als Liniensymbol
+    root.querySelectorAll('.prose td').forEach((el) => {
+      const text = el.firstChild;
+      const [emoji, ...rest] = (text?.nodeValue ?? '').split(' ');
+      if (!text || !emojiIcons[emoji]) return;
+      text.nodeValue = ` ${rest.join(' ')}`;
+      el.insertAdjacentHTML('afterbegin', icon(emojiIcons[emoji], 19));
+    });
   }
 
   root.onclick = (e) => {
