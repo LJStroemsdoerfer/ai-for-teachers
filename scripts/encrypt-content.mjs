@@ -8,6 +8,10 @@
 //   live/<NN-name>/_stufe.md            Kick-off und Abschluss (Live-Sessions)
 //   module/<NN-modul>/_modul.md         Modul-Metadaten; Lektionen darin = Grundlagen für alle Stufen
 //   stufen/<NN-stufe>/_stufe.md         Altersstufe; Lektionen darin brauchen modul: "1".."4"
+//   stufen/<NN-stufe>/<NN-modul>/       Stufe mit eigenen Modulen (z. B. Vorschule): _modul.md und Lektionen
+//                                       wie unter module/. Die Grundlagen-Module gelten dort nicht.
+//                                       _stufe.md dazu: bereich: kita, stunden, zertifikat: { title, subtitle }
+//   dateien/<datei>.pdf                 Downloads, werden mit verschlüsselt (klein halten)
 // Lektion mit type: aufgabe = Praxisaufgabe (steht im Modul immer am Ende).
 //
 // Lerneinheit (type: einheit): 5 Min. Video, Lesetext und Quiz, alle drei im selben 16:9-Rahmen.
@@ -20,6 +24,7 @@
 // Sonderzeilen in Lektionen:
 //   ::video Thema des Videos | 5 Min.        → Video-Platzhalter
 //   ::material Titel des Materials | PDF     → Platzhalter für einen Download
+//   ::download Titel | Info | datei.pdf      → echter Download aus dateien/
 //   ::live Titel | Info                      → Termin-Box für Live-Sessions
 //   ::aufgabe Titel | Info                   → Abgabe-Box für Praxisaufgaben
 import matter from 'gray-matter';
@@ -33,15 +38,24 @@ const out = resolve('public/data/content.enc.json');
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+// Downloads stecken als data:-Link im verschlüsselten Paket, liegen also nie offen im Repo.
+function download(title, meta, file) {
+  if (!/^[\w-]+\.pdf$/.test(file || '')) throw new Error(`::download ${title}: PDF-Dateiname fehlt oder ist ungültig`);
+  const data = readFileSync(join(dir, 'dateien', file)).toString('base64');
+  return `<a class="material-placeholder material-download" download="${file}" href="data:application/pdf;base64,${data}"><span aria-hidden="true">🖨️</span><div><strong>${esc(title)}</strong><small>${esc(meta)}</small></div></a>`;
+}
+
 function render(md) {
   const blocks = [];
-  const pre = md.replace(/^::(video|material|live|aufgabe)\s+(.+)$/gm, (_, kind, rest) => {
-    const [title, meta = ''] = rest.split('|').map((s) => s.trim());
+  const pre = md.replace(/^::(video|material|download|live|aufgabe)\s+(.+)$/gm, (_, kind, rest) => {
+    const [title, meta = '', file] = rest.split('|').map((s) => s.trim());
     const box = (icon, cls, label) =>
       `<div class="${cls}"><span aria-hidden="true">${icon}</span><div><strong>${esc(title)}</strong><small>${esc(meta || label)}</small></div></div>`;
     const html =
       kind === 'video'
         ? `<figure class="video-placeholder"><div class="video-frame" aria-hidden="true"><span>▶</span></div><figcaption><strong>Video folgt</strong><span>${esc(title)}</span>${meta ? `<small>${esc(meta)}</small>` : ''}</figcaption></figure>`
+        : kind === 'download'
+          ? download(title, meta, file)
         : kind === 'material'
           ? box('📄', 'material-placeholder', 'Material').replace('</small>', ' · folgt</small>')
           : kind === 'live'
@@ -120,10 +134,24 @@ const moduleDefs = subdirs(join(dir, 'module')).map((d, i) => {
   };
 });
 
-// Altersstufen: enthalten die vier Module, ergänzt um stufenspezifische Bausteine
+// Altersstufen: enthalten die vier Module, ergänzt um stufenspezifische Bausteine, oder eigene Module
 const stufen = subdirs(join(dir, 'stufen')).map((d) => {
   const scope = strip(d);
   const meta = read(join(dir, 'stufen', d, '_stufe.md'));
+  const eigene = subdirs(join(dir, 'stufen', d));
+  if (eigene.length) {
+    const modules = eigene.map((m, i) => {
+      const path = join(dir, 'stufen', d, m);
+      const slug = strip(m);
+      const mm = read(join(path, '_modul.md'));
+      return {
+        slug,
+        meta: { slug, number: String(i + 1), ...mm.data, intro: render(mm.content) },
+        lessons: lessons(path, `${scope}/${slug}`, { part: 'eigen' }),
+      };
+    });
+    return { slug: scope, ...meta.data, intro: render(meta.content), modules };
+  }
   const own = lessons(join(dir, 'stufen', d), scope, { part: 'stufe' });
   const modules = moduleDefs.map((m) => {
     const base = m.lessons.filter((x) => x.type !== 'aufgabe');
