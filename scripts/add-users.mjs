@@ -1,15 +1,16 @@
-// Legt Lehrkräfte als Nutzer an und schreibt eine Excel-Datei mit E-Mail und Passwort.
+// Legt Nutzer für einen Bereich (Schule, Kita oder beide) an und schreibt eine Excel-Datei mit E-Mail und Passwort.
 //
-//   CONTENT_KEY_FILE=… npm run users:add -- liste.txt anna@schule.de …
+//   AREA_KEYS_FILE=… USER_ROSTER=… npm run users:add -- --bereich schule liste.txt anna@schule.de …
 //   Optionen:
+//     --bereich <b>     schule, kita oder beide. Pflicht, außer bei --reset (dann bleiben die Bereiche)
 //     --password <pw>   festes Passwort (nur sinnvoll für eine einzelne Adresse)
 //     --reset           vorhandene Nutzer bekommen ein neues Passwort
 //     --out <datei>     Pfad der Excel-Datei (Standard: zugaenge/zugaenge-<datum>.xlsx)
 import ExcelJS from 'exceljs';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { emailId, generatePassword, loadContentKey, wrapContentKey } from './lib/crypto.mjs';
-import { collectEmails, loadRoster, loadUsers, saveRoster, saveUsers } from './lib/users.mjs';
+import { b64, emailId, generatePassword, loadAreaKeys, randomKey, wrapAreas, wrapUserKey } from './lib/crypto.mjs';
+import { collectEmails, loadRoster, loadUsers, saveRoster, saveUsers, takeAreas } from './lib/users.mjs';
 
 const argv = process.argv.slice(2);
 const opt = (name) => {
@@ -30,10 +31,11 @@ const fixedPassword = opt('--password');
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 const out = resolve(opt('--out') || `zugaenge/zugaenge-${stamp}.xlsx`);
 const reset = flag('--reset');
+const areas = takeAreas(argv);
 const emails = collectEmails(argv);
 
 if (!emails.length) {
-  console.error('Keine E-Mail-Adressen gefunden. Beispiel: npm run users:add -- anna@schule.de liste.txt');
+  console.error('Keine E-Mail-Adressen gefunden. Beispiel: npm run users:add -- --bereich schule anna@schule.de liste.txt');
   process.exit(1);
 }
 if (fixedPassword && emails.length > 1) {
@@ -41,7 +43,7 @@ if (fixedPassword && emails.length > 1) {
   process.exit(1);
 }
 
-const contentKey = loadContentKey();
+const areaKeys = loadAreaKeys();
 const db = loadUsers();
 const roster = loadRoster();
 const rows = [];
@@ -50,15 +52,23 @@ for (const email of emails) {
   const id = await emailId(email);
   const existed = Boolean(db.users[id]);
   if (existed && !reset) {
-    rows.push({ email, password: '', status: 'existiert bereits (unverändert)' });
+    rows.push({ email, password: '', areas: roster.users[email]?.areas?.join(', '), status: 'existiert bereits (unverändert)' });
+    console.log(`– ${email} existiert bereits. Bereiche ändern: npm run users:areas`);
     continue;
   }
+  const userAreas = areas ?? (existed ? roster.users[email]?.areas : undefined);
+  if (!userAreas?.length) {
+    console.error(`Für ${email} fehlt --bereich schule, kita oder beide. Nichts gespeichert.`);
+    process.exit(1);
+  }
   const password = fixedPassword || generatePassword();
-  db.users[id] = await wrapContentKey(contentKey, password);
+  // Neues Passwort = neuer persönlicher Schlüssel
+  const userKey = randomKey();
+  db.users[id] = { ...(await wrapUserKey(userKey, password)), areas: await wrapAreas(userKey, areaKeys, userAreas) };
   const now = new Date().toISOString().slice(0, 10);
-  roster.users[email] = { id, created: roster.users[email]?.created || now, updated: now };
-  rows.push({ email, password, status: existed ? 'Passwort zurückgesetzt' : 'neu' });
-  console.log(`✓ ${email}`);
+  roster.users[email] = { id, created: roster.users[email]?.created || now, updated: now, areas: userAreas, key: b64(userKey) };
+  rows.push({ email, password, areas: userAreas.join(', '), status: existed ? 'Passwort zurückgesetzt' : 'neu' });
+  console.log(`✓ ${email} (${userAreas.join(', ')})`);
 }
 
 saveUsers(db);
@@ -70,6 +80,7 @@ const ws = wb.addWorksheet('Zugänge');
 ws.columns = [
   { header: 'E-Mail', key: 'email', width: 38 },
   { header: 'Passwort', key: 'password', width: 22 },
+  { header: 'Bereich', key: 'areas', width: 16 },
   { header: 'Status', key: 'status', width: 30 },
 ];
 ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };

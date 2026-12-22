@@ -10,6 +10,7 @@
     "astro": "astro",
     "content:encrypt": "node scripts/encrypt-content.mjs",
     "users:add": "node scripts/add-users.mjs",
+    "users:areas": "node scripts/set-areas.mjs",
     "users:list": "node scripts/list-users.mjs",
     "users:remove": "node scripts/remove-users.mjs",
     "key:new": "node scripts/new-key.mjs"

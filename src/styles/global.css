@@ -973,10 +973,6 @@ html:not(.logged-in) .gated {
 .material-download:focus-visible {
   border-color: var(--teal);
 }
-/* Wegweiser auf der Startseite */
-.signpost {
-  margin-top: 1.6rem;
-}
 
 /* Zertifikat */
 .cert-name {

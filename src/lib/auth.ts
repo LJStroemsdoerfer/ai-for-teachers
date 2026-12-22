@@ -1,9 +1,11 @@
 /**
  * Login im Browser, ohne Server.
  *
- * Die Inhalte liegen verschlüsselt (AES-256-GCM) je Bereich unter /data/<bereich>.enc.json. Für jeden Zugang
- * steht in /data/users.json der Inhalts-Schlüssel, verpackt mit einem aus dem Passwort
- * abgeleiteten Schlüssel (PBKDF2-SHA256). Der Schlüssel ist für Schule und Kita derselbe. E-Mail-Adressen stehen dort nur als Hash.
+ * Die Inhalte liegen verschlüsselt (AES-256-GCM) je Bereich unter /data/<bereich>.enc.json, mit einem
+ * eigenen Schlüssel für Schule und Kita. In /data/users.json steht je Zugang ein persönlicher Schlüssel,
+ * verpackt mit einem aus dem Passwort abgeleiteten Schlüssel (PBKDF2-SHA256), und dazu die Schlüssel der
+ * freigeschalteten Bereiche, verpackt mit dem persönlichen Schlüssel. Wer nur für die Kita freigeschaltet
+ * ist, kann die Schul-Inhalte also auch technisch nicht öffnen. E-Mail-Adressen stehen dort nur als Hash.
  * Format identisch zu scripts/lib/crypto.mjs.
  */
 import type { AreaId } from './areas';
@@ -19,7 +21,8 @@ const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
 export interface Session {
   email: string;
   id: string;
-  key: string; // Base64
+  /** Schlüssel der freigeschalteten Bereiche, Base64 */
+  areas: Partial<Record<AreaId, string>>;
 }
 
 interface Entry {
@@ -27,6 +30,7 @@ interface Entry {
   iter: number;
   iv: string;
   key: string;
+  areas: Partial<Record<AreaId, { iv: string; data: string }>>;
 }
 
 export async function emailId(email: string): Promise<string> {
@@ -58,13 +62,15 @@ export async function login(email: string, password: string, remember: boolean):
     base,
     256,
   );
-  let contentKey: Uint8Array;
+  let userKey: Uint8Array;
   try {
-    contentKey = await aesDecrypt(new Uint8Array(bits), entry.iv, entry.key);
+    userKey = await aesDecrypt(new Uint8Array(bits), entry.iv, entry.key);
   } catch {
     throw new LoginError('E-Mail-Adresse oder Passwort stimmt nicht.');
   }
-  const session: Session = { email: email.trim().toLowerCase(), id, key: b64(contentKey) };
+  const areas: Session['areas'] = {};
+  for (const [area, box] of Object.entries(entry.areas)) areas[area as AreaId] = b64(await aesDecrypt(userKey, box.iv, box.data));
+  const session: Session = { email: email.trim().toLowerCase(), id, areas };
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
   if (remember) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
   return session;
@@ -73,7 +79,8 @@ export async function login(email: string, password: string, remember: boolean):
 export function currentSession(): Session | null {
   const raw = sessionStorage.getItem(SESSION_KEY) ?? localStorage.getItem(SESSION_KEY);
   try {
-    return raw ? (JSON.parse(raw) as Session) : null;
+    const session = raw ? (JSON.parse(raw) as Session) : null;
+    return session?.areas ? session : null; // Sitzungen aus der Zeit vor den getrennten Bereichen: neu anmelden
   } catch {
     return null;
   }
@@ -86,6 +93,6 @@ export function logout() {
 
 export async function loadContent<T>(session: Session, bereich: AreaId): Promise<T> {
   const bundle = await fetchJson<{ iv: string; data: string }>(`${bereich}.enc.json`);
-  const plain = await aesDecrypt(unb64(session.key), bundle.iv, bundle.data);
+  const plain = await aesDecrypt(unb64(session.areas[bereich]!), bundle.iv, bundle.data);
   return JSON.parse(new TextDecoder().decode(plain)) as T;
 }

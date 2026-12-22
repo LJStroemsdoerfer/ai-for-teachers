@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { areaList } from '../lib/areas';
 import { withBase } from '../lib/paths';
 ---
 
@@ -7,6 +8,8 @@ import { withBase } from '../lib/paths';
   <section class="container page-intro">
     <h1>404 · Seite nicht gefunden</h1>
     <p class="lead">Diese Seite gibt es (noch) nicht.</p>
-    <p><a class="btn" href={withBase('/')}>Zur Startseite</a></p>
+    <p class="hero-actions">
+      {areaList.map((a) => <a class="btn btn-ghost" href={withBase(a.path)}>Zum Bereich {a.name}</a>)}
+    </p>
   </section>
 </Base>

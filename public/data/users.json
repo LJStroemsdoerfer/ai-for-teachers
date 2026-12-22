@@ -1,17 +1,37 @@
 {
-  "version": 1,
+  "version": 2,
   "users": {
     "26c9ff8a9d344a29f7ac8b051c5d2519c17bd36bca1f4719748f596736588468": {
       "salt": "xAXh63Y4EWQxeIzwRbqx6w==",
       "iter": 600000,
       "iv": "/Or9grFjaExiCNRp",
-      "key": "M+7TvOUFnUeaaIobSZ+53KDyHMhMWv5g9SS/bEjqpbQVqNBlCHWC0q5/cTReTLVi"
+      "key": "M+7TvOUFnUeaaIobSZ+53KDyHMhMWv5g9SS/bEjqpbQVqNBlCHWC0q5/cTReTLVi",
+      "areas": {
+        "schule": {
+          "iv": "L5Nyo9zrzptIFgw4",
+          "data": "BOL+Hfyrut4HyqmOo14xHa+fm9lDIRwBHbRrWl4WudGDbggEwcVhB2d+uX2ip9Sg"
+        },
+        "kita": {
+          "iv": "oHpvWsOpZ63wylUb",
+          "data": "y0GVlkclAWl8OF+MW2OjE/Ws7dUOCu9nKSRj3ZHDAKyiOr5D0xukDCSw6m505BeB"
+        }
+      }
     },
     "a8db3ecac6b06c7a15e2538459df03a712c08a0d7ed9b7e8cb4a1cbea3fe2cc3": {
       "salt": "z/b9aD/4to/RAQcbuG3lQw==",
       "iter": 600000,
       "iv": "INANHBMhjfeSDLMy",
-      "key": "Wf60Rc7oMbWOwTbsnrrm6MtN0vs1uw437K87Zppga6La1fIk9Azi0kQlYf21kWJw"
+      "key": "Wf60Rc7oMbWOwTbsnrrm6MtN0vs1uw437K87Zppga6La1fIk9Azi0kQlYf21kWJw",
+      "areas": {
+        "schule": {
+          "iv": "t7f3sDRGH++tCPKx",
+          "data": "i/InAWeoWISRfgqB/24bilwktt6JC6wXdAMRMSL0Po0Xb7DUl7xo8F+neixr3BWL"
+        },
+        "kita": {
+          "iv": "CUh8OVhHb87ZPj8+",
+          "data": "HzZBwp4l7O/GqsbyEx2lDaNPKqgufTifXCkFGlL9m8VAlBLS+k0uBB/z788/l9fh"
+        }
+      }
     }
   }
 }

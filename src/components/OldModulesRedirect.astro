@@ -1,8 +1,8 @@
 ---
 // Alte Adressen aus der Zeit vor der Trennung in /schule/ und /kita/ (/module/ und /lernplattform/):
-// Links auf eine Lektion (#/stufe/…) führen direkt in den passenden Bereich, alles andere zum Wegweiser.
+// Links mit #/stufe/ki-spuernasen führen in die Kita, alles andere in die Schule,
+// denn vorher war die Plattform für Lehrkräfte gedacht.
 import { withBase } from '../lib/paths';
-const home = withBase('/');
 const kita = withBase('/kita/module/');
 const schule = withBase('/schule/module/');
 ---
@@ -13,15 +13,13 @@ const schule = withBase('/schule/module/');
     <meta charset="utf-8" />
     <meta name="robots" content="noindex, nofollow" />
     <title>Weiterleitung</title>
-    <script is:inline define:vars={{ home, kita, schule }}>
+    <script is:inline define:vars={{ kita, schule }}>
       const { hash } = location;
-      if (hash.startsWith('#/stufe/ki-spuernasen')) location.replace(kita + hash);
-      else if (hash.startsWith('#/stufe/')) location.replace(schule + hash);
-      else location.replace(home);
+      location.replace((hash.startsWith('#/stufe/ki-spuernasen') ? kita : schule) + hash);
     </script>
-    <noscript><meta http-equiv="refresh" content={`0; url=${home}`} /></noscript>
+    <noscript><meta http-equiv="refresh" content={`0; url=${schule}`} /></noscript>
   </head>
   <body>
-    <p>Weiter zur <a href={home}>Lernplattform</a>.</p>
+    <p>Weiter zur <a href={schule}>Lernplattform</a>.</p>
   </body>
 </html>

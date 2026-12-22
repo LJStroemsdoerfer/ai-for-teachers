@@ -1,6 +1,6 @@
 // Entfernt Nutzer: npm run users:remove -- anna@schule.de
-// Hinweis: Wer den Inhalt schon einmal entschlüsselt hat, kennt den Schlüssel. Für einen harten
-// Ausschluss zusätzlich einen neuen Schlüssel erzeugen und alle Zugänge neu ausgeben (README).
+// Hinweis: Wer den Inhalt schon einmal entschlüsselt hat, kennt den Schlüssel seines Bereichs. Für einen harten
+// Ausschluss zusätzlich den Bereichs-Schlüssel erneuern (npm run key:new). Passwörter bleiben dabei gültig.
 import { emailId } from './lib/crypto.mjs';
 import { collectEmails, loadRoster, loadUsers, saveRoster, saveUsers } from './lib/users.mjs';
 
