@@ -1,8 +1,8 @@
 // Baut aus den Markdown-Inhalten (Ordner `inhalte/`, nicht im Repo) je Bereich ein verschlüsseltes Paket:
-// public/data/schule.enc.json und public/data/kita.enc.json. Nur eingeloggte Teilnehmende können sie im Browser
-// öffnen. Beide nutzen denselben Schlüssel, jeder Zugang gilt also für beide Bereiche.
+// public/data/schule.enc.json und public/data/kita.enc.json. Jedes hat seinen eigenen
+// Schlüssel: Öffnen kann es im Browser nur, wer für diesen Bereich freigeschaltet ist.
 //
-//   CONTENT_DIR=… CONTENT_KEY_FILE=… npm run content:encrypt
+//   CONTENT_DIR=… AREA_KEYS_FILE=… npm run content:encrypt
 //
 // Aufbau von inhalte/ (Hierarchie: Altersstufe → Module → Lektionen):
 //   bereiche/<schule|kita>/kurs.md      Titel und Begrüßung, aufbau.md = „So ist das Zertifikat aufgebaut“
@@ -34,11 +34,10 @@ import matter from 'gray-matter';
 import { marked } from 'marked';
 import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { aesEncrypt, loadContentKey } from './lib/crypto.mjs';
+import { AREAS, aesEncrypt, loadAreaKeys } from './lib/crypto.mjs';
 
 const dir = resolve(process.env.CONTENT_DIR || 'inhalte');
 const outDir = resolve('public/data');
-const BEREICHE = ['schule', 'kita'];
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -180,8 +179,8 @@ const stufen = subdirs(join(dir, 'stufen')).map((d) => {
   return { slug: scope, ...meta.data, intro: render(meta.content), modules };
 });
 
-const key = loadContentKey();
-for (const bereich of BEREICHE) {
+const keys = loadAreaKeys();
+for (const bereich of AREAS) {
   const root = join(dir, 'bereiche', bereich);
   const course = read(join(root, 'kurs.md'));
   const aufbau = read(join(root, 'aufbau.md'));
@@ -206,7 +205,7 @@ for (const bereich of BEREICHE) {
     builtAt: new Date().toISOString(),
   };
   const out = join(outDir, `${bereich}.enc.json`);
-  const encrypted = await aesEncrypt(key, new TextEncoder().encode(JSON.stringify(payload)));
+  const encrypted = await aesEncrypt(keys[bereich], new TextEncoder().encode(JSON.stringify(payload)));
   writeFileSync(out, JSON.stringify({ version: 1, ...encrypted }) + '\n');
   console.log(`✓ ${bereich}: ${live.length} Live-Sessions, ${payload.stufen.length} Altersstufe(n) verschlüsselt → ${out}`);
 }

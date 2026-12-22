@@ -1,23 +1,11 @@
 ---
-// Bewusst fast leer: Die Inhalte liegen unter /schule/ und /kita/, hier steht nur der Wegweiser dorthin.
+// Bewusst leer: Die Lernplattform liegt unter /schule/ und /kita/. Diese Adresse wird nirgends verlinkt.
 import Base from '../layouts/Base.astro';
-import { areaList } from '../lib/areas';
-import { withBase } from '../lib/paths';
 ---
 
 <Base>
   <section class="container page-intro">
-    <h1>Wohin möchtest du?</h1>
-    <div class="grid grid-2 signpost">
-      {
-        areaList.map((a) => (
-          <article class="card">
-            <p class="eyebrow">{a.name}</p>
-            <h2><a href={withBase(a.path)}>{a.title}</a></h2>
-            <p>{a.audience}</p>
-          </article>
-        ))
-      }
-    </div>
+    <h1>Hier gibt es nichts zu sehen</h1>
+    <p class="lead">Den Link zu deinem Kurs findest du in der E-Mail mit deinen Zugangsdaten.</p>
   </section>
 </Base>

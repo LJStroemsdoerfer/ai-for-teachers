@@ -22,8 +22,9 @@ const { area } = Astro.props;
   import { renderApp, type Course } from '../../../lib/platform';
 
   const app = document.getElementById('app')!;
-  const gate = initGate(async (session) => {
-    const course = await loadContent<Course>(session, app.dataset.area as AreaId);
+  const area = app.dataset.area as AreaId;
+  const gate = initGate(area, async (session) => {
+    const course = await loadContent<Course>(session, area);
     app.hidden = false;
     renderApp(app, course, session, () => {
       logout();
