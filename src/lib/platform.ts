@@ -18,7 +18,7 @@ export interface Lesson {
   videos: string[];
   html: string;
   /** nur bei type „einheit“: Video, Lesetext (Seiten) und Quiz im selben 16:9-Rahmen */
-  video?: { title: string; duration: string; topics: string[] };
+  video?: { title: string; duration: string; topics: string[]; /** Sprechtext, ein Eintrag je Absatz */ script?: string[] };
   pages?: string[];
   quiz?: QuizQuestion[];
 }
@@ -110,7 +110,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <button type="button" class="btn btn-ghost btn-small" data-action="logout">Abmelden</button>
       </div>
     </div>
-    <div class="draft-note">🚧 <strong>Pilotversion:</strong> Die Videos, Materialien und der Upload für Praxisaufgaben folgen. Bis dahin zeigt der Videorahmen, welche Themen das Video behandelt. Lesetexte und Quiz sind schon da.</div>`;
+    <div class="draft-note">🚧 <strong>Pilotversion:</strong> Die Videos und der Upload für Praxisaufgaben folgen. Bis dahin findest du im Videorahmen die Themen und den Sprechtext. Lesetexte, Quiz und Materialien sind schon da.</div>`;
 
   const card = (opts: { href: string; icon: string; eyebrow: string; title: string; badge?: string; text: string; lessons: Lesson[]; cls?: string; unit?: string }) => `
     <article class="card level-card ${opts.cls ?? ''}">
@@ -219,7 +219,11 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
             <h2>${esc(v.title)}</h2>
             ${v.topics.length ? `<p class="unit-video-sub">Das kommt ins Video:</p><ul>${v.topics.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
           </div>
-        </div>`;
+        </div>${
+          v.script?.length
+            ? `<details class="unit-script"><summary>Sprechtext lesen</summary><div>${v.script.map((p) => `<p>${esc(p)}</p>`).join('')}</div></details>`
+            : ''
+        }`;
       foot = `<span class="unit-meta">Erklärvideo mit KI-Avatar, gekennzeichnet nach Art. 50 KI-Verordnung</span><button type="button" class="btn btn-small" data-action="unit-step" data-step="lesen">Weiter zum Lesen →</button>`;
     } else if (st.step === 'lesen') {
       const p = Math.min(st.page, pages.length - 1);
