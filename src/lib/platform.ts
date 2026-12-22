@@ -1,10 +1,10 @@
 /**
  * Darstellung der Lernplattform nach dem Login.
+ * Es gibt sie zweimal, für Schule und Kita (course.bereich), jeweils mit eigenen Inhalten.
  * Hierarchie: Altersstufe → Module → Lektionen. Dazu Kick-off/Abschluss (live) und die Seite „Aufbau“.
  * Routen: #/, #/aufbau, #/live/<s>[/<l>], #/stufe/<s>[/<m>[/<l>]]
  */
 import type { Session } from './auth';
-import { CERT_SUBTITLE_SCHOOL, CERT_TITLE } from './paths';
 
 export interface Lesson {
   slug: string;
@@ -43,14 +43,13 @@ export interface Modul extends Meta {
   number: string;
 }
 export interface Stufe extends Meta {
-  /** „kita“ = eigene Module für Kita-Fachkräfte, sonst Schule */
-  bereich?: 'kita';
+  /** Umfang laut Zertifikat, wenn er von den 12 Stunden der Schule abweicht */
   stunden?: number;
-  zertifikat?: { title: string; subtitle: string };
   /** meta nur bei eigenen Modulen der Stufe, sonst gelten die gemeinsamen Module */
   modules: { slug: string; meta?: Modul; lessons: Lesson[] }[];
 }
 export interface Course {
+  bereich: 'schule' | 'kita';
   title: string;
   subtitle: string;
   intro: string;
@@ -81,8 +80,8 @@ function saveProgress(s: Session, p: Progress) {
 export function renderApp(root: HTMLElement, course: Course, session: Session, onLogout: () => void) {
   let progress = loadProgress(session);
   const modulMeta = (m: Stufe['modules'][number]) => m.meta ?? course.modules.find((x) => x.slug === m.slug)!;
-  const schulStufen = course.stufen.filter((s) => s.bereich !== 'kita');
-  const kitaStufen = course.stufen.filter((s) => s.bereich === 'kita');
+  // Kita: nur eine Altersstufe, deshalb stehen ihre Module direkt auf der Übersicht.
+  const einzige = course.stufen.length === 1 ? course.stufen[0] : undefined;
   const [kickoff, abschluss] = course.live;
 
   /* ---------- Fortschritt ---------- */
@@ -336,13 +335,15 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
 
       ${kickoff ? `<h2>1. Start</h2>${liveCard(kickoff)}` : ''}
 
-      <h2>2. Wähle deine Altersstufe</h2>
-      ${kitaStufen.length ? `<h3 class="stufen-bereich">Für die Kita</h3>
-      <p class="muted">Eigene, kurze Module für Erzieherinnen und Erzieher, ohne technisches Vorwissen.</p>
-      <div class="grid">${kitaStufen.map(stufeCard).join('')}</div>
-      <h3 class="stufen-bereich">Für die Schule</h3>` : ''}
+      ${
+        einzige
+          ? `<h2>2. Deine vier Module</h2>
+      <p class="muted">Am besten machst du ein Modul alle zwei Wochen und probierst dazwischen ein Spiel mit deiner Gruppe aus.</p>
+      ${modulGrid(einzige)}`
+          : `<h2>2. Wähle deine Altersstufe</h2>
       <p class="muted">In jeder Altersstufe bearbeitest du die vier Module, angepasst an deine Klassen. Du kannst auch mehrere Stufen machen: Die Grundlagen zählen dann gleich mit.</p>
-      <div class="grid grid-2">${schulStufen.map(stufeCard).join('')}</div>
+      <div class="grid grid-2">${course.stufen.map(stufeCard).join('')}</div>`
+      }
 
       ${abschluss ? `<h2>3. Abschluss</h2>${liveCard(abschluss)}` : ''}
 
@@ -354,13 +355,34 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
             ${course.stufen
               .filter((s) => countOf(allLessons(s)) > 0)
               .map((s) => `<li class="${stufeComplete(s) ? 'ok' : ''}">${esc(s.title)}: ${modulesDone(s)} von ${s.modules.length} Modulen</li>`)
-              .join('') || '<li>Noch keine Altersstufe begonnen</li>'}
+              .join('') || `<li>${einzige ? 'Noch kein Modul begonnen' : 'Noch keine Altersstufe begonnen'}</li>`}
             <li>Live-Session und Projektvorstellung: wird vom Referenten bestätigt</li>
           </ul>
-          ${done.length ? `<a class="btn" href="#/zertifikat">Zertifikat-Vorschau ansehen</a>` : '<p class="muted">Schließe alle vier Module einer Altersstufe ab, um die Zertifikat-Vorschau zu sehen.</p>'}
+          ${done.length ? `<a class="btn" href="#/zertifikat">Zertifikat-Vorschau ansehen</a>` : `<p class="muted">Schließe alle vier Module${einzige ? '' : ' einer Altersstufe'} ab, um die Zertifikat-Vorschau zu sehen.</p>`}
         </div>
       </section>`;
   }
+
+  /** Brotkrume zur Altersstufe. In der Kita entfällt sie, weil es nur eine gibt. */
+  const stufeCrumb = (s: Stufe) => (einzige ? '' : `<a href="#/stufe/${s.slug}">${esc(s.title)}</a>`);
+
+  const modulGrid = (s: Stufe) => `<div class="grid grid-2">
+        ${s.modules
+          .map((m) => {
+            const meta = modulMeta(m);
+            const own = m.lessons.filter((x) => x.part === 'stufe').length;
+            return card({
+              href: `#/stufe/${s.slug}/${m.slug}`,
+              icon: meta.icon,
+              eyebrow: meta.grades,
+              title: meta.title,
+              badge: meta.badge,
+              text: `${meta.summary}${own ? ` Mit ${own} ${own === 1 ? 'Baustein' : 'Bausteinen'} für ${s.title}.` : ''}`,
+              lessons: m.lessons,
+            });
+          })
+          .join('')}
+      </div>`;
 
   function aufbauView() {
     return `
@@ -383,29 +405,13 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         ${bar(allLessons(s), s.title)}
       </header>
       <h2>Deine vier Module</h2>
-      <div class="grid grid-2">
-        ${s.modules
-          .map((m) => {
-            const meta = modulMeta(m);
-            const own = m.lessons.filter((x) => x.part === 'stufe').length;
-            return card({
-              href: `#/stufe/${s.slug}/${m.slug}`,
-              icon: meta.icon,
-              eyebrow: meta.grades,
-              title: meta.title,
-              badge: meta.badge,
-              text: `${meta.summary}${own ? ` Mit ${own} ${own === 1 ? 'Baustein' : 'Bausteinen'} für ${s.title}.` : ''}`,
-              lessons: m.lessons,
-            });
-          })
-          .join('')}
-      </div>`;
+      ${modulGrid(s)}`;
   }
 
   function modulView(s: Stufe, m: Stufe['modules'][number]) {
     const meta = modulMeta(m);
     return `
-      ${topbar(`<a href="#/">Übersicht</a><a href="#/stufe/${s.slug}">${esc(s.title)}</a><span>Modul ${esc(meta.number)}</span>`)}
+      ${topbar(`<a href="#/">Übersicht</a>${stufeCrumb(s)}<span>Modul ${esc(meta.number)}</span>`)}
       <header class="platform-head">
         <p class="eyebrow">${esc(s.icon)} ${esc(s.title)} · ${esc(meta.grades)}</p>
         <h1>${esc(meta.title)}</h1>
@@ -460,7 +466,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
     const done = doneStufen();
     if (!done.length) {
       return `${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
-        <p class="lead">Noch nicht ganz: Schließe alle vier Module einer Altersstufe ab.</p>`;
+        <p class="lead">Noch nicht ganz: Schließe alle vier Module${einzige ? '' : ' einer Altersstufe'} ab.</p>`;
     }
     const name = progress.name || '';
     const fmt = (d: Date) => d.toLocaleDateString('de-DE', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -480,9 +486,6 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <div class="cert-sign"><span>Unterschrift Referent</span></div>
       </div>`;
     };
-    // Schule: ein gemeinsames Zertifikat für alle Stufen. Kita: ein eigenes je Stufe, weil Module und Umfang abweichen.
-    const schule = done.filter((s) => s.bereich !== 'kita');
-    const kita = done.filter((s) => s.bereich === 'kita');
     return `
       ${topbar('<a href="#/">Übersicht</a><span>Zertifikat</span>')}
       <p class="muted no-print">Das ist eine Vorschau. Das offizielle, unterschriebene Zertifikat erhältst du nach der Abschluss-Session.</p>
@@ -491,8 +494,7 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         <button class="btn btn-ghost btn-small" type="submit">Übernehmen</button>
         <button class="btn btn-small" type="button" data-action="print">Drucken / als PDF speichern</button>
       </form>
-      ${schule.length ? certificate(schule, { title: CERT_TITLE, subtitle: CERT_SUBTITLE_SCHOOL, stunden: 12, all: schule.length === schulStufen.length }) : ''}
-      ${kita.map((s) => certificate([s], { title: s.zertifikat?.title ?? CERT_TITLE, subtitle: s.zertifikat?.subtitle ?? '', stunden: s.stunden ?? 0, all: false })).join('')}`;
+      ${certificate(done, { title: course.title, subtitle: course.subtitle, stunden: einzige?.stunden ?? 12, all: !einzige && done.length === course.stufen.length })}`;
   }
 
   function route() {
@@ -515,9 +517,9 @@ export function renderApp(root: HTMLElement, course: Course, session: Session, o
         html = lessonView(
           m.lessons,
           x,
-          `<a href="#/">Übersicht</a><a href="#/stufe/${s.slug}">${esc(s.title)}</a><a href="#/stufe/${s.slug}/${m.slug}">Modul ${esc(meta.number)}</a>`,
+          `<a href="#/">Übersicht</a>${stufeCrumb(s)}<a href="#/stufe/${s.slug}/${m.slug}">Modul ${esc(meta.number)}</a>`,
           `${s.title} · Modul ${meta.number}`,
-          { href: `#/stufe/${s.slug}`, label: `Zu ${s.title}` },
+          einzige ? { href: '#/', label: 'Zur Übersicht' } : { href: `#/stufe/${s.slug}`, label: `Zu ${s.title}` },
           `#/stufe/${s.slug}/${m.slug}`,
         );
       } else if (s && m) html = modulView(s, m);

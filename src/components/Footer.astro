@@ -1,11 +1,17 @@
 ---
-import { SCHOOLS_URL, withBase } from '../lib/paths';
+import { areaList, type Area } from '../lib/areas';
+import { withBase } from '../lib/paths';
+
+interface Props {
+  area?: Area;
+}
+const offers = (Astro.props.area ? [Astro.props.area] : areaList).map((a) => a.offer);
 const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
   <div class="container footer-inner">
-    <p>© {year} <a href="https://ai4parents.de" rel="noopener">AI for Parents</a> · <a href={SCHOOLS_URL} rel="noopener">Angebot für Schulen</a></p>
+    <p>© {year} <a href="https://ai4parents.de" rel="noopener">AI for Parents</a>{offers.map((o) => <> · <a href={o.url} rel="noopener">{o.label}</a></>)}</p>
     <ul>
       <li><a href={withBase('/impressum/')}>Impressum</a></li>
       <li><a href={withBase('/datenschutz/')}>Datenschutz</a></li>

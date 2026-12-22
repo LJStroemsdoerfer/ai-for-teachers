@@ -973,12 +973,9 @@ html:not(.logged-in) .gated {
 .material-download:focus-visible {
   border-color: var(--teal);
 }
-.stufen-bereich {
+/* Wegweiser auf der Startseite */
+.signpost {
   margin-top: 1.6rem;
-}
-.certificate + .certificate {
-  margin-top: 2rem;
-  break-before: page;
 }
 
 /* Zertifikat */

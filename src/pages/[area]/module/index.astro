@@ -1,0 +1,35 @@
+---
+import Base from '../../../layouts/Base.astro';
+import LoginGate from '../../../components/LoginGate.astro';
+import { areaPaths } from '../../../lib/areas';
+
+export const getStaticPaths = areaPaths;
+const { area } = Astro.props;
+---
+
+<Base area={area} title="Deine Module" description={`Deine Module im Zertifikat „${area.title}“.`}>
+  <section class="container platform">
+    <LoginGate />
+    <!-- Die eigentliche Plattform, wird nach dem Login gerendert -->
+    <div id="app" data-area={area.id} hidden></div>
+  </section>
+</Base>
+
+<script>
+  import type { AreaId } from '../../../lib/areas';
+  import { loadContent, logout } from '../../../lib/auth';
+  import { initGate } from '../../../lib/gate';
+  import { renderApp, type Course } from '../../../lib/platform';
+
+  const app = document.getElementById('app')!;
+  const gate = initGate(async (session) => {
+    const course = await loadContent<Course>(session, app.dataset.area as AreaId);
+    app.hidden = false;
+    renderApp(app, course, session, () => {
+      logout();
+      location.hash = '';
+      app.hidden = true;
+      gate.showLogin();
+    });
+  });
+</script>

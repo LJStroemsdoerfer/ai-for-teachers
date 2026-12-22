@@ -1,158 +1,23 @@
 ---
+// Bewusst fast leer: Die Inhalte liegen unter /schule/ und /kita/, hier steht nur der Wegweiser dorthin.
 import Base from '../layouts/Base.astro';
-import LoginGate from '../components/LoginGate.astro';
-import { CERT_SUBTITLE, CERT_TITLE, withBase } from '../lib/paths';
-import { levels } from '../lib/levels';
-
-const steps = [
-  { icon: '🚀', meta: 'Vor Ort oder remote · 90 Min.', title: 'Kick-off', text: 'Gemeinsamer Termin an eurer Schule oder Kita oder per Videokonferenz: Kennenlernen, Ablauf, Erwartungen. Danach hast du einen klaren Plan.', live: true },
-  { icon: '🎯', meta: 'Deine Wahl', title: 'Altersstufe wählen', text: 'Vorschule, Klasse 1–4, 5–7, 8–10 oder Oberstufe. Für die Schule bearbeitest du die folgenden vier Module, angepasst an deine Klassen. Die Vorschule hat vier eigene, kürzere Module.' },
-  { icon: '💡', meta: 'Modul 1 · 3 Std.', title: 'Wie KI funktioniert', text: 'Daten, Muster, Wahrscheinlichkeit, warum KI Fehler macht und wie du das Kindern ohne Fachsprache erklärst.' },
-  { icon: '🛠️', meta: 'Modul 2 · 3 Std.', title: 'KI unterrichten mit Projekten', text: 'Ein Bilderkennungsmodell selbst trainieren, Lernspiele und Bauanleitungen für deine Klasse anpassen.' },
-  { icon: '✍️', meta: 'Modul 3 · 3 Std.', title: 'Mit KI unterrichten', text: 'Unterricht mit KI vorbereiten und differenzieren, Ergebnisse prüfen, Datenschutz und Urheberrecht.' },
-  { icon: '🤝', meta: 'Modul 4 · 3 Std.', title: 'Haltung, Ethik und Eltern', text: 'Bias, Deepfakes, KI in Leistungsnachweisen und das Gespräch mit Eltern.' },
-  { icon: '🎉', meta: 'Live online · 60 Min.', title: 'Abschluss', text: 'Du stellst dein erprobtes Unterrichtsprojekt oder Spiel kurz vor und erhältst dein Zertifikat.', live: true },
-];
-
-const benefits = [
-  { icon: '🎬', title: 'Kurze Lerneinheiten', text: 'Jede Einheit: ein 5-Minuten-Video, ein kurzer Lesetext und ein Quiz. Du lernst, wann es dir passt.' },
-  { icon: '🛠️', title: 'Projekte statt Tool-Klicks', text: 'Kleine KI-Projekte, die du direkt mit deiner Klasse wiederholen kannst, ohne Programmierkenntnisse.' },
-  { icon: '✍️', title: 'Praxisaufgaben mit Feedback', text: 'Je Modul eine Aufgabe für deinen Unterricht, mit persönlichem schriftlichem Feedback.' },
-  { icon: '🎥', title: 'Zwei gemeinsame Termine', text: 'Kick-off vor Ort oder remote, Abschluss 60 Minuten online: Fragen klären, austauschen und dein Projekt vorstellen.' },
-  { icon: '🏭', title: 'Praxis aus der Industrie', text: 'Der Referent arbeitet beruflich mit KI und bringt Beispiele aus der Arbeitswelt mit, auf Schule übertragen.' },
-  { icon: '👨‍👩‍👧', title: 'Eltern mitnehmen', text: 'Material für deinen Elternabend und auf Wunsch ein Online-Elternabend für eure Schule.' },
-];
+import { areaList } from '../lib/areas';
+import { withBase } from '../lib/paths';
 ---
 
 <Base>
-  <section class="container platform" id="gate">
-    <LoginGate />
-  </section>
-
-  <div class="gated" id="start" hidden>
-  <section class="hero">
-    <div class="container hero-inner">
-      <div>
-        <p class="eyebrow">Zertifikat für Schule und Kita</p>
-        <h1>{CERT_TITLE}</h1>
-        <p class="lead"><strong>{CERT_SUBTITLE}.</strong> Lerne, wie du Kindern und Jugendlichen spielerisch und altersgerecht zeigst, was KI ist, wie sie funktioniert und wie man klug mit ihr umgeht.</p>
-        <div class="hero-actions">
-          <a class="btn" href={withBase('/module/')}>Zu deinen Modulen →</a>
-          <a class="btn btn-ghost" href="#aufbau">Aufbau ansehen</a>
-        </div>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <span>💡</span><span>🛠️</span><span>✍️</span><span>🤝</span><span>🏅</span>
-      </div>
-    </div>
-  </section>
-
-  <section class="container section">
-    <h2>Was du bekommst</h2>
-    <div class="grid grid-3">
+  <section class="container page-intro">
+    <h1>Wohin möchtest du?</h1>
+    <div class="grid grid-2 signpost">
       {
-        benefits.map((b) => (
-          <article class="card card-static">
-            <div class="card-icon" aria-hidden="true">{b.icon}</div>
-            <h3>{b.title}</h3>
-            <p>{b.text}</p>
+        areaList.map((a) => (
+          <article class="card">
+            <p class="eyebrow">{a.name}</p>
+            <h2><a href={withBase(a.path)}>{a.title}</a></h2>
+            <p>{a.audience}</p>
           </article>
         ))
       }
     </div>
   </section>
-
-  <section class="container section" id="aufbau">
-    <h2>Der Aufbau für Schulen: 12 Stunden in 6 bis 8 Wochen</h2>
-    <p class="lead">Du wählst deine Altersstufe und bearbeitest darin vier Module aus kurzen Lerneinheiten: 5 Minuten Video, Lesetext, Quiz. Größtenteils zeitunabhängig, eingerahmt von Kick-off und Abschluss.</p>
-    <ol class="timeline">
-      {
-        steps.map((st) => (
-          <li class={st.live ? 't-live' : ''}>
-            <span class="t-icon" aria-hidden="true">{st.icon}</span>
-            <div>
-              <p class="t-meta">{st.meta}</p>
-              <h3>{st.title}</h3>
-              <p>{st.text}</p>
-            </div>
-          </li>
-        ))
-      }
-    </ol>
-  </section>
-
-  <section class="container section" id="stufen">
-    <h2>Fünf Altersstufen zur Wahl</h2>
-    <p class="lead">In den vier Schulstufen bearbeitest du dieselben vier Module, mit Unterrichtsbausteinen, die zum Alter deiner Klasse passen. Du wählst eine Stufe oder machst gleich alle vier für das Gesamtzertifikat. Die Vorschule hat eigene Module und ein eigenes Zertifikat.</p>
-    <div class="grid grid-4">
-      {
-        levels.map((l) => (
-          <article class="card card-static level-card">
-            <div class="card-icon" aria-hidden="true">{l.icon}</div>
-            <p class="eyebrow">{l.grades} · {l.age}</p>
-            <h3>{l.badge}</h3>
-            <p>{l.text}</p>
-            <ul class="chips">
-              {l.topics.map((t) => (
-                <li>{t}</li>
-              ))}
-            </ul>
-          </article>
-        ))
-      }
-    </div>
-  </section>
-
-  <section class="container section">
-    <h2>So funktioniert's</h2>
-    <ol class="steps">
-      <li><strong>Zugang erhalten.</strong> Meist bucht deine Schule oder Kita für das ganze Team, du bekommst deine Zugangsdaten per E-Mail.</li>
-      <li><strong>Altersstufe wählen.</strong> Vorschule, Klasse 1–4, 5–7, 8–10 oder Oberstufe.</li>
-      <li><strong>Module durcharbeiten.</strong> Vier Module aus kurzen Lerneinheiten (Video, Lesen, Quiz), angepasst an deine Stufe, je mit Praxisaufgabe und Feedback.</li>
-      <li><strong>Zertifikat erhalten.</strong> Nach der Projektvorstellung im Abschluss. Für jedes Modul gibt es zusätzlich eine Teilnahmebescheinigung.</li>
-    </ol>
-  </section>
-
-  <section class="container section">
-    <h2>Häufige Fragen</h2>
-    <div class="faq">
-      <details>
-        <summary>Brauche ich Vorwissen oder Programmierkenntnisse?</summary>
-        <p>Nein. Modul 1 holt dich dort ab, wo du stehst. Alle Unterrichtsideen sind für Lehrerinnen und Lehrer aller Fächer gemacht. Die Module zur Vorschule erklären KI noch einfacher und sind für Erzieherinnen und Erzieher gemacht.</p>
-      </details>
-      <details>
-        <summary>Brauchen die Kinder und Jugendlichen Geräte oder Konten?</summary>
-        <p>In der Vorschule nie. In den unteren Stufen fast nie: Die meisten Ideen funktionieren unplugged oder als Demo über deinen Rechner. Ab Klasse 8 kommen Werkzeuge dazu, immer mit Blick auf Altersgrenzen und Datenschutz.</p>
-      </details>
-      <details>
-        <summary>Wie viel Zeit muss ich einplanen?</summary>
-        <p>Für die Schule umfassen die vier Module 12 Zeitstunden über 6 bis 8 Wochen: je Modul ca. 2 Stunden Lerneinheiten (Video, Lesen, Quiz) plus ca. 1 Stunde Praxisaufgabe. Dazu kommen der Kick-off (90 Minuten, vor Ort oder remote) und der Abschluss (60 Minuten online). Die vier Module zur Vorschule dauern zusammen rund 3 Stunden.</p>
-      </details>
-      <details>
-        <summary>Was ist mit den Videos mit KI-Avatar?</summary>
-        <p>Teile der Erklärvideos entstehen mit einem KI-Avatar des Referenten. Sie sind immer sichtbar gekennzeichnet. Wie das funktioniert, ist selbst Thema in Modul 4. Kick-off und Abschluss sind echt.</p>
-      </details>
-    </div>
-  </section>
-
-  <section class="container section">
-    <div class="cta-band">
-      <div>
-        <h2>Bereit?</h2>
-        <p>Starte mit dem Kick-off und wähle dann deine Altersstufe.</p>
-      </div>
-      <a class="btn" href={withBase('/module/')}>Zu deinen Modulen →</a>
-    </div>
-  </section>
-  </div>
 </Base>
-
-<script>
-  import { initGate } from '../lib/gate';
-  const gate = document.getElementById('gate')!;
-  const start = document.getElementById('start')!;
-  initGate(() => {
-    gate.hidden = true;
-    start.hidden = false;
-  });
-</script>

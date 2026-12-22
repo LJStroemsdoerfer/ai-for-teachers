@@ -1,23 +1,5 @@
 ---
-// Alte Adresse (Link „Zugang für Teilnehmende“ auf ai4parents.de):
-// führt zum Eingang mit Login, Links auf eine Lektion (#/…) direkt zu „Deine Module“.
-import { withBase } from '../../lib/paths';
-const home = withBase('/');
-const modules = withBase('/module/');
+import OldModulesRedirect from '../../components/OldModulesRedirect.astro';
 ---
 
-<!doctype html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="robots" content="noindex, nofollow" />
-    <title>Weiterleitung</title>
-    <meta http-equiv="refresh" content={`0; url=${home}`} />
-    <script is:inline define:vars={{ home, modules }}>
-      location.replace(location.hash.length > 2 ? modules + location.hash : home);
-    </script>
-  </head>
-  <body>
-    <p>Weiter zur <a href={home}>Anmeldung</a>.</p>
-  </body>
-</html>
+<OldModulesRedirect />
